@@ -1,4 +1,5 @@
 import { isValidElement, useMemo, useState, type ReactNode } from 'react'
+import { t } from '@horun/design-system'
 import { MANUAL_INTRO, MANUAL_SECTIONS } from '../manual/content'
 import { btnClass, cardClass, inputClass } from '../ui/classes'
 import { IconSearch } from '../ui/icons'
@@ -38,13 +39,13 @@ export function ManualTab() {
           <input
             type="search"
             className={`${inputClass} pl-8`}
-            placeholder="Buscar no manual…"
+            placeholder={t('Buscar no manual…')}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            aria-label="Buscar no manual"
+            aria-label={t('Buscar no manual')}
           />
         </div>
-        <nav aria-label="Índice" className={`${cardClass} p-3`}>
+        <nav aria-label={t('Índice')} className={`${cardClass} p-3`}>
           <ol className="flex flex-col text-sm">
             {visible.map((s) => (
               <li key={s.id}>
@@ -58,17 +59,17 @@ export function ManualTab() {
             ))}
           </ol>
           {visible.length === 0 && (
-            <p className="px-2 py-1 text-sm text-[var(--color-text-muted)]">Nada encontrado para "{query}".</p>
+            <p className="px-2 py-1 text-sm text-[var(--color-text-muted)]">{t('Nada encontrado para "{query}".', { query })}</p>
           )}
         </nav>
         <button type="button" onClick={() => window.print()} className={btnClass}>
-          Imprimir / salvar PDF
+          {t('Imprimir / salvar PDF')}
         </button>
       </aside>
 
       <div className="flex min-w-0 flex-col gap-4">
         <div className={cardClass}>
-          <h2 className="text-lg font-semibold">Manual de uso</h2>
+          <h2 className="text-lg font-semibold">{t('Manual de uso')}</h2>
           <div className="mt-1 text-sm leading-relaxed text-[var(--color-text-muted)]">{MANUAL_INTRO}</div>
         </div>
         {visible.map((s) => (

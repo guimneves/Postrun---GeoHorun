@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { t } from '@horun/design-system'
 import { ApiError } from '../api/client'
 import { compareApi, type CompareModelKey, type CompareResult } from '../api/postrun'
 import { materialColor } from '../lib/postrunColors'
@@ -8,13 +9,13 @@ import { ExportFigure } from '../ui/ExportFigure'
 import { recoveryColor } from './PostRunRecoveryViz'
 
 const MODELS: [CompareModelKey, string, string][] = [
-  ['molde', 'Molde', 'centro e dilatação livres (o modelo salvo)'],
-  ['molde_c_fixo', 'Molde, centro fixo', 'ablação: só a dilatação solta'],
-  ['molde_s_fixo', 'Molde, sem dilatação', 'ablação: só o centro solto'],
-  ['cls', 'Molde rígido (CLS)', 'centro e dilatação fixos'],
-  ['gauss', 'Gaussiana guiada', ''],
-  ['bigauss', 'Bigaussiana guiada', ''],
-  ['pmp008', 'Soma ponderada (Pawar e Kim, 2025)', 'moldes rígidos + fator de resposta médio dos puros'],
+  ['molde', t('Molde'), t('centro e dilatação livres (o modelo salvo)')],
+  ['molde_c_fixo', t('Molde, centro fixo'), t('ablação: só a dilatação solta')],
+  ['molde_s_fixo', t('Molde, sem dilatação'), t('ablação: só o centro solto')],
+  ['cls', t('Molde rígido (CLS)'), t('centro e dilatação fixos')],
+  ['gauss', t('Gaussiana guiada'), ''],
+  ['bigauss', t('Bigaussiana guiada'), ''],
+  ['pmp008', t('Soma ponderada (Pawar e Kim, 2025)'), t('moldes rígidos + fator de resposta médio dos puros')],
 ]
 
 /** F6 do artigo: o mesmo conjunto (puros e misturas do estudo) ajustado por
@@ -31,7 +32,7 @@ export function PostRunModelCompare({ studyId }: { studyId: number }) {
     try {
       setResult(await compareApi.run(studyId, MODELS.map(([k]) => k).filter((k) => chosen.has(k))))
     } catch (err) {
-      setMessage(err instanceof ApiError ? err.message : 'Erro ao comparar os modelos')
+      setMessage(err instanceof ApiError ? err.message : t('Erro ao comparar os modelos'))
     } finally {
       setBusy(false)
     }
@@ -62,10 +63,10 @@ export function PostRunModelCompare({ studyId }: { studyId: number }) {
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className={btnPrimaryClass} disabled={busy || chosen.size === 0} onClick={() => void run()}>
-          {busy ? 'Ajustando todos os modelos…' : 'Comparar modelos'}
+          {busy ? t('Ajustando todos os modelos…') : t('Comparar modelos')}
         </button>
         <span className="text-xs text-[var(--color-text-muted)]">
-          Nada é gravado. Pode levar alguns segundos por modelo (cada um reajusta puros e misturas).
+          {t('Nada é gravado. Pode levar alguns segundos por modelo (cada um reajusta puros e misturas).')}
         </span>
         {message && <span className="text-xs text-[var(--color-danger)]">{message}</span>}
       </div>
@@ -73,14 +74,13 @@ export function PostRunModelCompare({ studyId }: { studyId: number }) {
       {result && (
         <>
           <p className="text-xs text-[var(--color-text-muted)]">
-            {result.n_pure} puro(s) e {result.n_mixtures} mistura(s). RMSE = raiz da média de (recuperação − 100)² em todos
-            os componentes das misturas; o menor está destacado.
+            {t('{np} puro(s) e {nm} mistura(s). RMSE = raiz da média de (recuperação − 100)² em todos os componentes das misturas; o menor está destacado.', { np: result.n_pure, nm: result.n_mixtures })}
           </p>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="text-xs text-[var(--color-text-muted)]">
                 <tr>
-                  <th className="py-1 pr-3">Modelo</th>
+                  <th className="py-1 pr-3">{t('Modelo')}</th>
                   {mats.map((m) => (
                     <th key={m} className="py-1 pr-3">
                       <span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ background: materialColor(m, mats) }} />
@@ -88,11 +88,11 @@ export function PostRunModelCompare({ studyId }: { studyId: number }) {
                     </th>
                   ))}
                   <th className="py-1 pr-3">Total</th>
-                  <th className="py-1 pr-3">RMSE recuperação</th>
+                  <th className="py-1 pr-3">{t('RMSE recuperação')}</th>
                   <th className="py-1 pr-3">RMSEP (mg)</th>
-                  <th className="py-1 pr-3">BIC médio</th>
-                  <th className="py-1 pr-3">R² médio</th>
-                  <th className="py-1 pr-3" title="picos no limite da tolerância (não se aplica a parâmetro fixo)">no limite</th>
+                  <th className="py-1 pr-3">{t('BIC médio')}</th>
+                  <th className="py-1 pr-3">{t('R² médio')}</th>
+                  <th className="py-1 pr-3" title={t('picos no limite da tolerância (não se aplica a parâmetro fixo)')}>{t('no limite')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -103,8 +103,8 @@ export function PostRunModelCompare({ studyId }: { studyId: number }) {
                       style={best ? { background: 'var(--color-row-selected)' } : undefined}>
                       <td className="py-1 pr-3 font-medium">
                         {m.label}
-                        {best && <span className="ml-1 text-[10px] text-[var(--color-primary)]">menor RMSE</span>}
-                        {m.n_failed > 0 && <span className="block text-[11px] text-[var(--color-danger)]">{m.n_failed} mistura(s) falharam</span>}
+                        {best && <span className="ml-1 text-[10px] text-[var(--color-primary)]">{t('menor RMSE')}</span>}
+                        {m.n_failed > 0 && <span className="block text-[11px] text-[var(--color-danger)]">{t('{n} mistura(s) falharam', { n: m.n_failed })}</span>}
                         {m.errors.map((e) => (
                           <span key={e} className="block text-[10px] text-[var(--color-text-dim)]">{e}</span>
                         ))}
@@ -157,7 +157,7 @@ function RmseBars({ result }: { result: CompareResult }) {
   const ticks = Array.from({ length: 5 }, (_, i) => (vmax * i) / 4)
   return (
     <ExportFigure name="comparacao_de_modelos_rmse" className="mx-auto w-full max-w-2xl">
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="RMSE da recuperação por modelo">
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={t('RMSE da recuperação por modelo')}>
         {ticks.map((t) => (
           <g key={t}>
             <line x1={sx(t)} x2={sx(t)} y1={T} y2={H - 26} stroke="var(--color-border)" strokeWidth={0.6} />
@@ -178,7 +178,7 @@ function RmseBars({ result }: { result: CompareResult }) {
             </g>
           )
         })}
-        <text x={(L + W - R) / 2} y={H - 1} textAnchor="middle" fontSize={10.5} fill="var(--color-text-muted)">RMSE da recuperação (%)</text>
+        <text x={(L + W - R) / 2} y={H - 1} textAnchor="middle" fontSize={10.5} fill="var(--color-text-muted)">{t('RMSE da recuperação (%)')}</text>
       </svg>
     </ExportFigure>
   )

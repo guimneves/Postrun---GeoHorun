@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { getLocale, t } from '@horun/design-system'
 import { ApiError } from '../api/client'
 import { METHOD_LABEL, postrunApi, type AnalysisSummary, type DeconvReference, type ReferenceDetail, type SavedCurve } from '../api/postrun'
 import { PostRunMassEdit } from './PostRunMassEdit'
@@ -114,7 +115,7 @@ export function PostRunReferencesTab({
       postrunApi
         .referenceDetail(id)
         .then((d) => setDetails((p) => ({ ...p, [id]: d })))
-        .catch((err) => setErrors((p) => ({ ...p, [id]: err instanceof ApiError ? err.message : 'Erro ao ler a referência' })))
+        .catch((err) => setErrors((p) => ({ ...p, [id]: err instanceof ApiError ? err.message : t('Erro ao ler a referência') })))
         .finally(() =>
           setLoading((p) => {
             const n = new Set(p)
@@ -151,9 +152,9 @@ export function PostRunReferencesTab({
   function flagOf(r: ReferenceDetail['runs'][number]): string | null {
     if (!r.ok) return r.error
     if (!stats) return null
-    if (r.stretch != null && Math.abs(r.stretch - 1) > 0.1) return 'largura bem diferente das outras'
-    if (r.rms_pct != null && r.rms_pct > Math.max(2 * stats.rmsMed, 3)) return 'forma foge do molde'
-    if (r.max_c != null && stats.meanT != null && Math.abs(r.max_c - stats.meanT) > 5) return 'pico deslocado'
+    if (r.stretch != null && Math.abs(r.stretch - 1) > 0.1) return t('largura bem diferente das outras')
+    if (r.rms_pct != null && r.rms_pct > Math.max(2 * stats.rmsMed, 3)) return t('forma foge do molde')
+    if (r.max_c != null && stats.meanT != null && Math.abs(r.max_c - stats.meanT) > 5) return t('pico deslocado')
     return null
   }
 
@@ -234,12 +235,12 @@ export function PostRunReferencesTab({
     setBusy(true)
     try {
       const ref = await postrunApi.createReference(refMaterial, candidates, channel)
-      setMessage(`Referência ${ref.name} criada com ${ref.n_runs} corrida(s).`)
+      setMessage(t('Referência {nome} criada com {n} corrida(s).', { nome: ref.name, n: ref.n_runs }))
       setRefName('')
       setSelected(ref.id)
       onReferencesChanged()
     } catch (err) {
-      setMessage(err instanceof ApiError ? err.message : 'Erro ao criar a referência')
+      setMessage(err instanceof ApiError ? err.message : t('Erro ao criar a referência'))
     } finally {
       setBusy(false)
     }
@@ -249,10 +250,10 @@ export function PostRunReferencesTab({
     if (!det || dropped.size === 0) return
     const keep = det.runs.map((r) => r.token).filter((t) => !dropped.has(t))
     if (keep.length === 0) {
-      setRunMsg('Deixe pelo menos uma corrida (ou apague a referência).')
+      setRunMsg(t('Deixe pelo menos uma corrida (ou apague a referência).'))
       return
     }
-    if (!window.confirm(`Refazer a referência ${det.reference.name} sem ${dropped.size} corrida(s)? Centro, larguras e molde são recalculados com as ${keep.length} que ficam.`)) return
+    if (!window.confirm(t('Refazer a referência {nome} sem {n} corrida(s)? Centro, larguras e molde são recalculados com as {k} que ficam.', { nome: det.reference.name, n: dropped.size, k: keep.length }))) return
     setBusy(true)
     try {
       const id = det.reference.id
@@ -263,10 +264,10 @@ export function PostRunReferencesTab({
         return n
       })
       setDropped(new Set())
-      setRunMsg(`Referência refeita com ${keep.length} corrida(s).`)
+      setRunMsg(t('Referência refeita com {n} corrida(s).', { n: keep.length }))
       onReferencesChanged()
     } catch (err) {
-      setRunMsg(err instanceof ApiError ? err.message : 'Erro ao refazer a referência')
+      setRunMsg(err instanceof ApiError ? err.message : t('Erro ao refazer a referência'))
     } finally {
       setBusy(false)
     }
@@ -283,17 +284,17 @@ export function PostRunReferencesTab({
         delete n[id]
         return n
       })
-      setRunMsg('Corrida devolvida; referência refeita.')
+      setRunMsg(t('Corrida devolvida; referência refeita.'))
       onReferencesChanged()
     } catch (err) {
-      setRunMsg(err instanceof ApiError ? err.message : 'Erro ao devolver a corrida')
+      setRunMsg(err instanceof ApiError ? err.message : t('Erro ao devolver a corrida'))
     } finally {
       setBusy(false)
     }
   }
 
   async function deleteReference(r: DeconvReference) {
-    if (!window.confirm(`Apagar a referência ${r.name} (${r.cycle_label})?`)) return
+    if (!window.confirm(t('Apagar a referência {nome} ({ciclo})?', { nome: r.name, ciclo: r.cycle_label }))) return
     try {
       await postrunApi.deleteReference(r.id)
       setCompare((p) => {
@@ -303,7 +304,7 @@ export function PostRunReferencesTab({
       })
       onReferencesChanged()
     } catch (err) {
-      setMessage(err instanceof ApiError ? err.message : 'Erro ao apagar a referência')
+      setMessage(err instanceof ApiError ? err.message : t('Erro ao apagar a referência'))
     }
   }
 
@@ -313,14 +314,14 @@ export function PostRunReferencesTab({
         {/* lista + criar */}
         <div className="flex flex-col gap-4">
           <div className={cardClass}>
-            <h2 className="mb-1 font-semibold">Referências ({refs.length})</h2>
+            <h2 className="mb-1 font-semibold">{t('Referências ({n})', { n: refs.length })}</h2>
             <p className="mb-2 text-xs text-[var(--color-text-muted)]">
-              Cada referência guarda a <strong>gaussiana de referência</strong> (usada pela Gaussiana guiada) e o{' '}
-              <strong>molde</strong> (usado pelo Molde). Clique para ver as duas; marque "comparar" para sobrepor os moldes de
-              vários materiais.
+              {t('Cada referência guarda a')} <strong>{t('gaussiana de referência')}</strong>{' '}
+              {t('(usada pela Gaussiana guiada) e o')} <strong>{t('molde')}</strong>{' '}
+              {t('(usado pelo Molde). Clique para ver as duas; marque "comparar" para sobrepor os moldes de vários materiais.')}
             </p>
             {refs.length === 0 ? (
-              <p className="text-sm text-[var(--color-text-muted)]">Nenhuma referência neste canal ainda.</p>
+              <p className="text-sm text-[var(--color-text-muted)]">{t('Nenhuma referência neste canal ainda.')}</p>
             ) : (
               <ul className="flex flex-col gap-1">
                 {refs.map((r) => (
@@ -335,23 +336,23 @@ export function PostRunReferencesTab({
                     <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setSelected(r.id)}>
                       <span className="font-semibold">{r.name}</span>{' '}
                       <span className="text-xs text-[var(--color-text-muted)]">
-                        · {r.n_runs} corrida(s) · {r.peaks.map((p) => `${p.mu_c?.toFixed(0)} °C`).join(', ')}
+                        · {t('{n} corrida(s)', { n: r.n_runs })} · {r.peaks.map((p) => `${p.mu_c?.toFixed(0)} °C`).join(', ')}
                       </span>
                       <span className="mt-0.5 flex gap-1 text-[10px]">
-                        <span className="rounded-full border px-1.5 border-[var(--color-border)]" title="centro e larguras médios — método Gaussiana guiada">
-                          gaussiana ✓
+                        <span className="rounded-full border px-1.5 border-[var(--color-border)]" title={t('centro e larguras médios — método Gaussiana guiada')}>
+                          {t('gaussiana')} ✓
                         </span>
                         <span
                           className="rounded-full border px-1.5"
                           style={{ borderColor: r.has_template ? 'var(--color-border)' : 'var(--color-danger)', color: r.has_template ? undefined : 'var(--color-danger)' }}
-                          title={r.has_template ? 'forma média dos puros — método Molde' : 'criada antes do molde — apague e crie de novo'}
+                          title={r.has_template ? t('forma média dos puros — método Molde') : t('criada antes do molde — apague e crie de novo')}
                         >
-                          molde {r.has_template ? '✓' : '✗'}
+                          {t('molde')} {r.has_template ? '✓' : '✗'}
                         </span>
                       </span>
                       <span className="block truncate text-[10px] text-[var(--color-text-dim)]">{r.cycle_label}</span>
                     </button>
-                    <label className="flex items-center gap-1 text-xs" title="sobrepor no gráfico de comparação">
+                    <label className="flex items-center gap-1 text-xs" title={t('sobrepor no gráfico de comparação')}>
                       <input
                         type="checkbox"
                         checked={compare.has(r.id)}
@@ -365,10 +366,10 @@ export function PostRunReferencesTab({
                           })
                         }
                       />
-                      comparar
+                      {t('comparar')}
                     </label>
                     <button type="button" className="text-xs text-[var(--color-danger)] hover:underline" onClick={() => void deleteReference(r)}>
-                      apagar
+                      {t('apagar')}
                     </button>
                   </li>
                 ))}
@@ -378,22 +379,24 @@ export function PostRunReferencesTab({
 
           {!embedded && (
           <div className={cardClass}>
-            <h2 className="mb-1 font-semibold">Criar referência</h2>
+            <h2 className="mb-1 font-semibold">{t('Criar referência')}</h2>
             <ol className="mb-2 list-decimal pl-5 text-xs text-[var(--color-text-muted)]">
-              <li>Na aba Análises, abra as corridas do material puro.</li>
-              <li>Deconvolução: modo Livre, 1 pico, nome do material (ex.: PEAD), "Ajustar todas as abertas".</li>
-              <li>Toque em Salvar.</li>
-              <li>Aqui: escreva o material (o mesmo nome do pico) e crie.</li>
+              <li>{t('Na aba Análises, abra as corridas do material puro.')}</li>
+              <li>{t('Deconvolução: modo Livre, 1 pico, nome do material (ex.: PEAD), "Ajustar todas as abertas".')}</li>
+              <li>{t('Toque em Salvar.')}</li>
+              <li>{t('Aqui: escreva o material (o mesmo nome do pico) e crie.')}</li>
             </ol>
             <div className="flex flex-wrap items-center gap-2">
-              <input className={`${inputClass} w-32`} value={refName} placeholder="ex.: PEAD" onChange={(e) => setRefName(e.target.value)} />
+              <input className={`${inputClass} w-32`} value={refName} placeholder={t('ex.: PEAD')} onChange={(e) => setRefName(e.target.value)} />
               <button type="button" className={btnClass} onClick={() => void createReference()} disabled={busy || candidates.length === 0 || !refMaterial}>
-                Criar {refMaterial ? `de ${refMaterial} ` : ''}({candidates.length} corrida(s))
+                {refMaterial
+                  ? t('Criar de {material} ({n} corrida(s))', { material: refMaterial, n: candidates.length })
+                  : t('Criar ({n} corrida(s))', { n: candidates.length })}
               </button>
             </div>
             {pureSaved.size > 0 && (
               <div className="mt-2 flex flex-wrap gap-1 text-xs">
-                <span className="text-[var(--color-text-muted)]">salvos nas abertas:</span>
+                <span className="text-[var(--color-text-muted)]">{t('salvos nas abertas:')}</span>
                 {Array.from(pureSaved.entries()).map(([m, n]) => (
                   <button
                     key={m}
@@ -409,12 +412,12 @@ export function PostRunReferencesTab({
             {candidates.length === 0 && (
               <p className="mt-2 text-xs text-[var(--color-warning,#b26a00)]">
                 {unsavedForName > 0
-                  ? `${unsavedForName} análise(s) ajustada(s) ainda não foram salvas — toque em Salvar na aba Análises.`
+                  ? t('{n} análise(s) ajustada(s) ainda não foram salvas — toque em Salvar na aba Análises.', { n: unsavedForName })
                   : refMaterial && pureSaved.size > 0
-                    ? `Nenhuma corrida salva com o pico "${refMaterial}". Nomes salvos: ${Array.from(pureSaved.keys()).join(', ')}.`
+                    ? t('Nenhuma corrida salva com o pico "{material}". Nomes salvos: {nomes}.', { material: refMaterial, nomes: Array.from(pureSaved.keys()).join(', ') })
                     : openTokens.length === 0
-                      ? 'Nenhuma análise aberta — abra as corridas do puro na aba Análises.'
-                      : 'Escreva o nome do material, igual ao nome do pico.'}
+                      ? t('Nenhuma análise aberta — abra as corridas do puro na aba Análises.')
+                      : t('Escreva o nome do material, igual ao nome do pico.')}
               </p>
             )}
             {message && <p className="mt-2 text-xs text-[var(--color-text-muted)]">{message}</p>}
@@ -425,53 +428,53 @@ export function PostRunReferencesTab({
         {/* detalhe */}
         <div className={cardClass}>
           {selected === null ? (
-            <p className="text-sm text-[var(--color-text-muted)]">Escolha uma referência à esquerda.</p>
+            <p className="text-sm text-[var(--color-text-muted)]">{t('Escolha uma referência à esquerda.')}</p>
           ) : errors[selected] ? (
             <p className="text-sm text-[var(--color-danger)]">{errors[selected]}</p>
           ) : !det ? (
-            <p className="text-sm text-[var(--color-text-muted)]">Lendo as corridas da referência…</p>
+            <p className="text-sm text-[var(--color-text-muted)]">{t('Lendo as corridas da referência…')}</p>
           ) : !det.tau.length ? (
             <p className="text-sm text-[var(--color-text-muted)]">
-              {det.reference.name}: referência sem molde (criada antes do modo Molde). Apague e crie de novo para ter o molde.
+              {t('{nome}: referência sem molde (criada antes do modo Molde). Apague e crie de novo para ter o molde.', { nome: det.reference.name })}
             </p>
           ) : (
             <div className="flex flex-col gap-3">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 className="font-semibold">
-                  Referência de {det.reference.name}{' '}
+                  {t('Referência de {nome}', { nome: det.reference.name })}{' '}
                   <span className="text-xs font-normal text-[var(--color-text-muted)]">{det.reference.cycle_label}</span>
                 </h2>
                 <span className="flex flex-wrap items-center gap-3 text-xs">
-                  <label className="flex items-center gap-1" title="a forma média real dos puros — método Molde">
+                  <label className="flex items-center gap-1" title={t('a forma média real dos puros — método Molde')}>
                     <input type="checkbox" checked={showMold} onChange={(e) => setShowMold(e.target.checked)} />
-                    <span style={{ color: PEAK_COLORS[0] }}>━</span> molde
+                    <span style={{ color: PEAK_COLORS[0] }}>━</span> {t('molde')}
                   </label>
                   <label
                     className="flex items-center gap-1"
-                    title={det.gauss?.length ? 'centro e larguras médios — método Gaussiana guiada' : 'referência com mais de um pico: veja os centros na lista'}
+                    title={det.gauss?.length ? t('centro e larguras médios — método Gaussiana guiada') : t('referência com mais de um pico: veja os centros na lista')}
                   >
                     <input type="checkbox" checked={showGauss} disabled={!det.gauss?.length} onChange={(e) => setShowGauss(e.target.checked)} />
-                    <span style={{ color: PEAK_COLORS[1] }}>╍</span> gaussiana de referência
+                    <span style={{ color: PEAK_COLORS[1] }}>╍</span> {t('gaussiana de referência')}
                   </label>
                   <label className="flex items-center gap-1">
                     <input type="checkbox" checked={showRuns} onChange={(e) => setShowRuns(e.target.checked)} />
-                    as corridas
+                    {t('as corridas')}
                   </label>
                 </span>
               </div>
               <PostRunLinesPlot
                 series={detailSeries}
                 band={detailBand}
-                xLabel="tempo em relação ao máximo (s)"
-                yLabel="sinal ÷ área (1/s)"
+                xLabel={t('tempo em relação ao máximo (s)')}
+                yLabel={t('sinal ÷ área (1/s)')}
                 height={320}
-                vLines={[{ x: 0, label: `máximo · ${det.max_c?.toFixed(1) ?? '—'} °C` }]}
+                vLines={[{ x: 0, label: t('máximo · {v} °C', { v: det.max_c?.toFixed(1) ?? '—' }) }]}
                 legend={[
-                  ...(showMold ? [{ label: 'molde', color: PEAK_COLORS[0] }] : []),
+                  ...(showMold ? [{ label: t('molde'), color: PEAK_COLORS[0] }] : []),
                   ...(showGauss && det.gauss?.length
-                    ? [{ label: 'gaussiana', color: PEAK_COLORS[1], dash: '6 4' }]
+                    ? [{ label: t('gaussiana'), color: PEAK_COLORS[1], dash: '6 4' }]
                     : []),
-                  ...(showRuns ? [{ label: 'cada corrida', color: 'var(--color-text-muted)' }] : []),
+                  ...(showRuns ? [{ label: t('cada corrida'), color: 'var(--color-text-muted)' }] : []),
                 ]}
                 onHover={(k) => setHoverRun(k && !k.startsWith('__') ? k : null)}
               />
@@ -483,45 +486,45 @@ export function PostRunReferencesTab({
               </p>
               {Math.abs(moldOffset) > 2 && (
                 <p className="rounded-lg border p-2 text-xs border-[var(--color-warning,#b26a00)] text-[var(--color-warning,#b26a00)]">
-                  ⚠ O máximo do molde está {Math.abs(moldOffset).toFixed(0)} s {moldOffset < 0 ? 'antes' : 'depois'} do máximo das corridas:
-                  esta referência foi criada com o alinhamento antigo (pelo centro da gaussiana). Apague e crie de novo — as
-                  deconvoluções salvas dos puros bastam — para o molde ficar centrado.
+                  ⚠{' '}
+                  {moldOffset < 0
+                    ? t('O máximo do molde está {s} s antes do máximo das corridas: esta referência foi criada com o alinhamento antigo (pelo centro da gaussiana). Apague e crie de novo — as deconvoluções salvas dos puros bastam — para o molde ficar centrado.', { s: Math.abs(moldOffset).toFixed(0) })
+                    : t('O máximo do molde está {s} s depois do máximo das corridas: esta referência foi criada com o alinhamento antigo (pelo centro da gaussiana). Apague e crie de novo — as deconvoluções salvas dos puros bastam — para o molde ficar centrado.', { s: Math.abs(moldOffset).toFixed(0) })}
                 </p>
               )}
               <p className="text-xs text-[var(--color-text-muted)]">
-                Cada corrida foi dividida pela própria área (área 1) e alinhada pelo próprio máximo; o <strong>molde</strong> é a
-                média (a faixa clara é ± 1 desvio-padrão entre as corridas: estreita = as corridas têm a mesma forma). A{' '}
-                <strong>gaussiana de referência</strong> (tracejada) é o pico com o centro e as larguras médios dos ajustes de 1
-                gaussiana de cada corrida, também com área 1 — onde ela se afasta do molde (caudas, topo) é a parte da forma real
-                que o método Gaussiana guiada não descreve.
+                {t('Cada corrida foi dividida pela própria área (área 1) e alinhada pelo próprio máximo; o')} <strong>{t('molde')}</strong>{' '}
+                {t('é a média (a faixa clara é ± 1 desvio-padrão entre as corridas: estreita = as corridas têm a mesma forma). A')}{' '}
+                <strong>{t('gaussiana de referência')}</strong>{' '}
+                {t('(tracejada) é o pico com o centro e as larguras médios dos ajustes de 1 gaussiana de cada corrida, também com área 1 — onde ela se afasta do molde (caudas, topo) é a parte da forma real que o método Gaussiana guiada não descreve.')}
               </p>
 
               {stats && (
                 <div className="grid grid-cols-2 gap-2 text-sm md:grid-cols-4">
-                  <Stat label="Tmax médio" value={stats.meanT != null ? `${stats.meanT.toFixed(1)} °C` : '—'} sub={stats.tSpread != null ? `variação ${stats.tSpread.toFixed(1)} °C` : undefined} />
-                  <Stat label="Largura do molde (meia altura)" value={det.mold_fwhm_s != null ? `${det.mold_fwhm_s.toFixed(0)} s` : '—'} />
+                  <Stat label={t('Tmax médio')} value={stats.meanT != null ? `${stats.meanT.toFixed(1)} °C` : '—'} sub={stats.tSpread != null ? t('variação {v} °C', { v: stats.tSpread.toFixed(1) }) : undefined} />
+                  <Stat label={t('Largura do molde (meia altura)')} value={det.mold_fwhm_s != null ? `${det.mold_fwhm_s.toFixed(0)} s` : '—'} />
                   <Stat
-                    label="Dilatação natural entre as corridas"
+                    label={t('Dilatação natural entre as corridas')}
                     value={stats.stMin != null ? `× ${stats.stMin.toFixed(3)} – ${stats.stMax!.toFixed(3)}` : '—'}
-                    sub={stats.spread != null ? `até ± ${(100 * stats.spread).toFixed(1)} %` : undefined}
+                    sub={stats.spread != null ? t('até ± {v} %', { v: (100 * stats.spread).toFixed(1) }) : undefined}
                   />
                   <Stat
-                    label="Sugestão p/ o modo Molde"
+                    label={t('Sugestão p/ o modo Molde')}
                     value={stats.suggest != null ? `± ${stats.suggest} %` : '—'}
-                    sub="o mínimo para os puros; misturas podem pedir mais"
+                    sub={t('o mínimo para os puros; misturas podem pedir mais')}
                   />
                   {det.reference.peaks.length === 1 && (
                     <Stat
-                      label="Gaussiana de referência"
+                      label={t('Gaussiana de referência')}
                       value={`${det.reference.peaks[0].mu_c?.toFixed(1) ?? '—'} °C`}
-                      sub={`largura (meia altura) ${det.gauss_fwhm_s != null ? det.gauss_fwhm_s.toFixed(0) : '—'} s · esq. ${det.reference.peaks[0].sigma_l_s.toFixed(0)} s / dir. ${det.reference.peaks[0].sigma_r_s.toFixed(0)} s`}
+                      sub={t('largura (meia altura) {w} s · esq. {l} s / dir. {r} s', { w: det.gauss_fwhm_s != null ? det.gauss_fwhm_s.toFixed(0) : '—', l: det.reference.peaks[0].sigma_l_s.toFixed(0), r: det.reference.peaks[0].sigma_r_s.toFixed(0) })}
                     />
                   )}
                   {det.gauss_misfit_pct != null && (
                     <Stat
-                      label="Forma que a gaussiana não descreve"
+                      label={t('Forma que a gaussiana não descreve')}
                       value={`${det.gauss_misfit_pct.toFixed(1)} %`}
-                      sub="½ ∫ |molde − gaussiana| — perto de 0 = a gaussiana basta"
+                      sub={t('½ ∫ |molde − gaussiana| — perto de 0 = a gaussiana basta')}
                     />
                   )}
                 </div>
@@ -529,14 +532,14 @@ export function PostRunReferencesTab({
 
               {refCurves && (
                 <div className="rounded-xl border p-2 text-xs border-[var(--color-border)]">
-                  <div className="mb-1 font-semibold">Curvas de calibração de {det.reference.name} (neste ciclo)</div>
+                  <div className="mb-1 font-semibold">{t('Curvas de calibração de {nome} (neste ciclo)', { nome: det.reference.name })}</div>
                   <table className="w-full text-left">
                     <tbody>
                       {(
                         [
-                          ['molde', `Pelo molde — área do pico ajustado com o molde (${METHOD_LABEL.molde})`],
-                          ['gauss', `Pela gaussiana — área do pico gaussiano (${METHOD_LABEL.gauss})`],
-                          ['region', 'Pela área da janela inteira (sem deconvolução)'],
+                          ['molde', t('Pelo molde — área do pico ajustado com o molde ({metodo})', { metodo: METHOD_LABEL.molde })],
+                          ['gauss', t('Pela gaussiana — área do pico gaussiano ({metodo})', { metodo: METHOD_LABEL.gauss })],
+                          ['region', t('Pela área da janela inteira (sem deconvolução)')],
                         ] as const
                       ).map(([k, label]) => {
                         const list = refCurves[k]
@@ -547,13 +550,15 @@ export function PostRunReferencesTab({
                             <td className="py-1">
                               {list.length === 0 ? (
                                 <span className="text-[var(--color-text-dim)]">
-                                  nenhuma — passo 3 da aba Deconvolução com o método {k === 'molde' ? 'Molde' : 'Gaussiana guiada'}
+                                  {k === 'molde'
+                                    ? t('nenhuma — passo 3 da aba Deconvolução com o método Molde')
+                                    : t('nenhuma — passo 3 da aba Deconvolução com o método Gaussiana guiada')}
                                 </span>
                               ) : (
                                 list.map((c) => (
                                   <span key={c.id} className="block">
                                     <strong>{c.name}</strong> · {c.fit?.equation ?? '—'} · R² {c.fit?.r2?.toFixed(4) ?? '—'} ·{' '}
-                                    {c.points.filter((p) => !p.excluded).length} ponto(s)
+                                    {t('{n} ponto(s)', { n: c.points.filter((p) => !p.excluded).length })}
                                   </span>
                                 ))
                               )}
@@ -564,8 +569,7 @@ export function PostRunReferencesTab({
                     </tbody>
                   </table>
                   <p className="mt-1 text-[var(--color-text-dim)]">
-                    As duas curvas usam as mesmas corridas puras; mudam só as áreas (molde × gaussiana). Para ver o gráfico ou tirar
-                    pontos: aba Curvas.
+                    {t('As duas curvas usam as mesmas corridas puras; mudam só as áreas (molde × gaussiana). Para ver o gráfico ou tirar pontos: aba Curvas.')}
                   </p>
                 </div>
               )}
@@ -573,14 +577,14 @@ export function PostRunReferencesTab({
               <table className="w-full text-left text-sm">
                 <thead className="text-xs text-[var(--color-text-muted)]">
                   <tr>
-                    <th className="py-1 pr-2" title="desmarque para tirar a corrida da referência">usar</th>
-                    <th className="py-1 pr-3">Análise</th>
+                    <th className="py-1 pr-2" title={t('desmarque para tirar a corrida da referência')}>{t('usar')}</th>
+                    <th className="py-1 pr-3">{t('Análise')}</th>
                     <th className="py-1 pr-3">Tmax (°C)</th>
-                    <th className="py-1 pr-3">Área (sinal·s)</th>
-                    <th className="py-1 pr-3">Largura (s)</th>
-                    <th className="py-1 pr-3" title="largura desta corrida ÷ largura do molde">Dilatação</th>
-                    <th className="py-1 pr-3" title="RMS da diferença para o molde ÷ altura do molde">Foge do molde</th>
-                    <th className="py-1 pr-3" title="R² do ajuste de 1 gaussiana desta corrida (a base da gaussiana de referência)">R² gaussiana</th>
+                    <th className="py-1 pr-3">{t('Área (sinal·s)')}</th>
+                    <th className="py-1 pr-3">{t('Largura (s)')}</th>
+                    <th className="py-1 pr-3" title={t('largura desta corrida ÷ largura do molde')}>{t('Dilatação')}</th>
+                    <th className="py-1 pr-3" title={t('RMS da diferença para o molde ÷ altura do molde')}>{t('Foge do molde')}</th>
+                    <th className="py-1 pr-3" title={t('R² do ajuste de 1 gaussiana desta corrida (a base da gaussiana de referência)')}>{t('R² gaussiana')}</th>
                     <th className="py-1" />
                   </tr>
                 </thead>
@@ -611,7 +615,7 @@ export function PostRunReferencesTab({
                                 return n
                               })
                             }
-                            aria-label={`usar ${r.sample || r.token}`}
+                            aria-label={t('usar {nome}', { nome: r.sample || r.token })}
                           />
                         </td>
                         <td className="py-1 pr-3" title={r.token}>
@@ -619,7 +623,7 @@ export function PostRunReferencesTab({
                           <span className="block text-[11px] text-[var(--color-text-muted)]">
                             {[
                               r.sample,
-                              r.date ? new Date(r.date).toLocaleDateString('pt-BR') : null,
+                              r.date ? new Date(r.date).toLocaleDateString(getLocale()) : null,
                               r.job,
                             ]
                               .filter(Boolean)
@@ -659,7 +663,7 @@ export function PostRunReferencesTab({
               </table>
               <div className="flex flex-wrap items-center gap-2">
                 <button type="button" className={btnClass} onClick={() => void applyDropped()} disabled={busy || dropped.size === 0}>
-                  Refazer sem as desmarcadas{dropped.size ? ` (${dropped.size})` : ''}
+                  {dropped.size ? t('Refazer sem as desmarcadas ({n})', { n: dropped.size }) : t('Refazer sem as desmarcadas')}
                 </button>
                 {det.runs.some((r) => flagOf(r)) && (
                   <button
@@ -667,38 +671,35 @@ export function PostRunReferencesTab({
                     className="text-xs text-[var(--color-primary)] hover:underline"
                     onClick={() => setDropped(new Set(det.runs.filter((r) => flagOf(r)).map((r) => r.token)))}
                   >
-                    desmarcar as ⚠
+                    {t('desmarcar as ⚠')}
                   </button>
                 )}
                 {dropped.size > 0 && (
                   <button type="button" className="text-xs text-[var(--color-text-muted)] hover:underline" onClick={() => setDropped(new Set())}>
-                    marcar todas
+                    {t('marcar todas')}
                   </button>
                 )}
                 {runMsg && <span className="text-xs text-[var(--color-text-muted)]">{runMsg}</span>}
               </div>
               {(det.reference.excluded ?? []).length > 0 && (
                 <p className="text-xs text-[var(--color-text-muted)]">
-                  Tiradas por você (o passo 1 não as devolve):{' '}
-                  {(det.reference.excluded ?? []).map((t) => (
+                  {t('Tiradas por você (o passo 1 não as devolve):')}{' '}
+                  {(det.reference.excluded ?? []).map((tok) => (
                     <button
-                      key={t}
+                      key={tok}
                       type="button"
                       className="mr-2 underline hover:text-[var(--color-primary)]"
-                      title="devolver esta corrida à referência"
+                      title={t('devolver esta corrida à referência')}
                       disabled={busy}
-                      onClick={() => void restoreRun(t)}
+                      onClick={() => void restoreRun(tok)}
                     >
-                      {runName({ filename: t.split('/').pop() ?? t, token: t })} ↺
+                      {runName({ filename: tok.split('/').pop() ?? tok, token: tok })} ↺
                     </button>
                   ))}
                 </p>
               )}
               <p className="text-xs text-[var(--color-text-muted)]">
-                Passe o mouse numa linha da tabela (ou no gráfico) para destacar a corrida. Uma corrida marcada com ⚠ puxa o molde
-                para a forma dela — se for um erro de corrida, desmarque e refaça. A referência continua a mesma (as deconvoluções
-                guiadas e por molde já salvas não mudam; ajuste de novo as misturas para usar a nova). Para devolver uma corrida
-                tirada, clique nela em "Tiradas por você".
+                {t('Passe o mouse numa linha da tabela (ou no gráfico) para destacar a corrida. Uma corrida marcada com ⚠ puxa o molde para a forma dela — se for um erro de corrida, desmarque e refaça. A referência continua a mesma (as deconvoluções guiadas e por molde já salvas não mudam; ajuste de novo as misturas para usar a nova). Para devolver uma corrida tirada, clique nela em "Tiradas por você".')}
               </p>
             </div>
           )}
@@ -707,22 +708,21 @@ export function PostRunReferencesTab({
 
       {compareIds.length > 0 && (
         <div className={cardClass}>
-          <h2 className="mb-1 font-semibold">Comparar moldes {compareCycle && <span className="text-xs font-normal text-[var(--color-text-muted)]">{compareCycle}</span>}</h2>
+          <h2 className="mb-1 font-semibold">{t('Comparar moldes')} {compareCycle && <span className="text-xs font-normal text-[var(--color-text-muted)]">{compareCycle}</span>}</h2>
           {mixedCycles && (
             <p className="mb-1 text-xs text-[var(--color-warning,#b26a00)]">
-              Referências de ciclos diferentes: o eixo de tempo não é o mesmo programa de temperatura.
+              {t('Referências de ciclos diferentes: o eixo de tempo não é o mesmo programa de temperatura.')}
             </p>
           )}
           <PostRunLinesPlot
             series={compareSeries}
-            xLabel="tempo da corrida (s)"
-            yLabel="sinal ÷ área (1/s)"
+            xLabel={t('tempo da corrida (s)')}
+            yLabel={t('sinal ÷ área (1/s)')}
             height={300}
             legend={compareIds.map((id, i) => ({ label: details[id].reference.name, color: PEAK_COLORS[i % PEAK_COLORS.length] }))}
           />
           <p className="text-xs text-[var(--color-text-muted)]">
-            Cada molde na posição média do seu máximo. Moldes que quase se cobrem (mesmo lugar, mesma forma) não se separam bem
-            numa mistura — nesse caso, reporte a soma.
+            {t('Cada molde na posição média do seu máximo. Moldes que quase se cobrem (mesmo lugar, mesma forma) não se separam bem numa mistura — nesse caso, reporte a soma.')}
           </p>
         </div>
       )}

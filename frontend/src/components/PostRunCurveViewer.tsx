@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { t } from '@horun/design-system'
 import type { BaselineMode } from '../api/postrun'
 import { computeArea } from '../lib/postrunArea'
 import { fmtNum } from '../lib/postrunFormat'
@@ -182,12 +183,17 @@ export function PostRunCurveViewer({
         <span className="font-semibold">{channelLabel}</span>
         <label className="flex items-center gap-1 text-xs text-[var(--color-text-muted)]">
           <input type="checkbox" checked={showRamp} onChange={(e) => toggleRamp(e.target.checked)} />
-          rampa de temperatura
+          {t('rampa de temperatura')}
         </label>
         <span className="font-mono text-xs text-[var(--color-text-muted)]">
           {areaResult
-            ? `área ${areaResult.area.toFixed(2)} · pico ${areaResult.peakValue.toFixed(2)} @ idx ${areaResult.peakIdx} (${tempAt(areaResult.peakIdx)}°C)`
-            : 'região sem pontos suficientes'}
+            ? t('área {area} · pico {peak} @ idx {idx} ({temp}°C)', {
+                area: areaResult.area.toFixed(2),
+                peak: areaResult.peakValue.toFixed(2),
+                idx: areaResult.peakIdx,
+                temp: tempAt(areaResult.peakIdx),
+              })
+            : t('região sem pontos suficientes')}
         </span>
       </div>
       <svg
@@ -204,7 +210,7 @@ export function PostRunCurveViewer({
           stroke="var(--color-border)"
         />
         <text x={4} y={PAD.top - 4} fontSize={10} fill="currentColor">
-          sinal
+          {t('sinal')}
         </text>
         {ticks(minV, maxV).map((v) => (
           <g key={`ys${v}`}>
@@ -220,7 +226,7 @@ export function PostRunCurveViewer({
           </text>
         ))}
         <text x={PAD.left + PLOT_W / 2} y={HEIGHT - 4} textAnchor="middle" fontSize={10} fill="currentColor">
-          tempo (s)
+          {t('tempo (s)')}
         </text>
         {showRamp && (
           <g pointerEvents="none" fill="var(--color-text-muted)">
@@ -231,7 +237,7 @@ export function PostRunCurveViewer({
               </text>
             ))}
             <text x={WIDTH - 6} y={PAD.top + PLOT_H / 2} textAnchor="middle" fontSize={10} transform={`rotate(90 ${WIDTH - 6} ${PAD.top + PLOT_H / 2})`}>
-              temperatura (°C)
+              {t('temperatura (°C)')}
             </text>
             <polyline points={rampPoints} fill="none" stroke="var(--color-text-muted)" strokeWidth={1.2} strokeDasharray="5 3" />
           </g>
@@ -293,8 +299,7 @@ export function PostRunCurveViewer({
         )}
       </svg>
       <p className="mt-1 text-xs text-[var(--color-text-muted)]">
-        Arraste os marcadores azuis pra ajustar a região (início {startIdx} · fim {endIdx}; idx = ponto da varredura). Linhas
-        tracejadas finas = cursores que o próprio GeoWorks gravou nessa corrida, só de referência.
+        {t('Arraste os marcadores azuis pra ajustar a região (início {start} · fim {end}; idx = ponto da varredura). Linhas tracejadas finas = cursores que o próprio GeoWorks gravou nessa corrida, só de referência.', { start: startIdx, end: endIdx })}
       </p>
     </div>
   )

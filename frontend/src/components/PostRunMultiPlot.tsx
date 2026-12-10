@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { t } from '@horun/design-system'
 import type { AnalysisDetail, AnalysisSummary } from '../api/postrun'
 import { PostRunLinesPlot, type LineSeries } from './PostRunLinesPlot'
 
@@ -105,7 +106,7 @@ export function PostRunMultiPlot({
       x.push(c.idx[i] * (d.seconds_per_point || 1))
       y.push(c.temp[i])
     }
-    return { x, y, label: 'temperatura (°C)', color: 'var(--color-text-muted)' }
+    return { x, y, label: t('temperatura (°C)'), color: 'var(--color-text-muted)' }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [showRamp, xMode, shown.join('|'), details, curve])
 
@@ -118,42 +119,42 @@ export function PostRunMultiPlot({
       ]
     : []
 
-  if (!shown.length) return <p className="text-sm text-[var(--color-text-muted)]">Esta análise não tem {curve === 'pyro' ? 'pirólise' : 'oxidação'}.</p>
+  if (!shown.length) return <p className="text-sm text-[var(--color-text-muted)]">{curve === 'pyro' ? t('Esta análise não tem pirólise.') : t('Esta análise não tem oxidação.')}</p>
 
   return (
     <div className="flex flex-col gap-3 rounded-2xl border p-4 border-[var(--color-border)] bg-[var(--color-bg-elevated)] shadow-[var(--shadow-card)]">
       <div className="flex flex-wrap items-center gap-2 text-xs">
-        <span className="font-semibold text-sm">{curve === 'pyro' ? 'Pirólise' : 'Oxidação'} · todos os sinais</span>
-        <span className="text-[var(--color-text-muted)]">· {which === 'active' ? nameOf(activeToken) : `${shown.length} análises`}</span>
+        <span className="font-semibold text-sm">{curve === 'pyro' ? t('Pirólise · todos os sinais') : t('Oxidação · todos os sinais')}</span>
+        <span className="text-[var(--color-text-muted)]">· {which === 'active' ? nameOf(activeToken) : t('{n} análises', { n: shown.length })}</span>
         <span className="ml-auto flex flex-wrap items-center gap-2">
           <label className="flex items-center gap-1">
-            análises
+            {t('análises')}
             <select className={selectClass} value={which} onChange={(e) => setWhich(e.target.value as 'active' | 'all')}>
-              <option value="active">só a ativa</option>
-              <option value="all">todas as abertas ({tokens.length})</option>
+              <option value="active">{t('só a ativa')}</option>
+              <option value="all">{t('todas as abertas ({n})', { n: tokens.length })}</option>
             </select>
           </label>
           <label className="flex items-center gap-1">
-            eixo X
+            {t('eixo X')}
             <select className={selectClass} value={xMode} onChange={(e) => setXMode(e.target.value as 'temp' | 'time')}>
-              <option value="temp">temperatura (°C)</option>
-              <option value="time">tempo (s)</option>
+              <option value="temp">{t('temperatura (°C)')}</option>
+              <option value="time">{t('tempo (s)')}</option>
             </select>
           </label>
           <label className="flex items-center gap-1">
-            escala
+            {t('escala')}
             <select className={selectClass} value={norm} onChange={(e) => setNorm(e.target.value as 'none' | 'height')}>
-              <option value="height">pela altura (máx. = 1)</option>
-              <option value="none">sinal bruto</option>
+              <option value="height">{t('pela altura (máx. = 1)')}</option>
+              <option value="none">{t('sinal bruto')}</option>
             </select>
           </label>
           <label className="flex items-center gap-1">
             <input type="checkbox" checked={baseline} onChange={(e) => setBaseline(e.target.checked)} />
-            descontar linha de base
+            {t('descontar linha de base')}
           </label>
           <label className="flex items-center gap-1">
             <input type="checkbox" checked={showLegend} onChange={(e) => setShowLegend(e.target.checked)} />
-            legenda no gráfico
+            {t('legenda no gráfico')}
           </label>
           <label className="flex items-center gap-1">
             <input
@@ -164,7 +165,7 @@ export function PostRunMultiPlot({
                 if (e.target.checked) setXMode('time')
               }}
             />
-            rampa de temperatura
+            {t('rampa de temperatura')}
           </label>
         </span>
       </div>
@@ -192,8 +193,8 @@ export function PostRunMultiPlot({
 
       <PostRunLinesPlot
         series={series}
-        xLabel={xMode === 'temp' ? 'temperatura (°C)' : 'tempo (s)'}
-        yLabel={norm === 'height' ? 'sinal ÷ altura' : 'sinal'}
+        xLabel={xMode === 'temp' ? t('temperatura (°C)') : t('tempo (s)')}
+        yLabel={norm === 'height' ? t('sinal ÷ altura') : t('sinal')}
         height={300}
         legend={legend.length ? legend : undefined}
         onHover={() => undefined}
@@ -201,7 +202,7 @@ export function PostRunMultiPlot({
       />
       {norm === 'none' && (
         <p className="text-[11px] text-[var(--color-text-muted)]">
-          Sinal bruto: os sinais têm escalas bem diferentes (o FID costuma ser muito maior) — use “pela altura” para comparar a forma.
+          {t('Sinal bruto: os sinais têm escalas bem diferentes (o FID costuma ser muito maior) — use “pela altura” para comparar a forma.')}
         </p>
       )}
     </div>

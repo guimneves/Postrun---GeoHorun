@@ -16,6 +16,8 @@
  * Números maiores (HP280, TITAN_10, STD160000) nunca são réplica.
  */
 
+import { t } from '@horun/design-system'
+
 const TAIL = /^(.*?[^0-9])[\s_-]*([1-9])$/
 
 export interface ReplicateGroup {
@@ -70,5 +72,5 @@ export function replicateGroups(items: (string | { sample: string; method?: stri
 
 /** A amostra de uma corrida: o grupo de réplicas, se a regra juntou; senão o próprio nome. */
 export function sampleOf(sample: string, groups: Map<string, ReplicateGroup>): string {
-  return groups.get(norm(sample))?.name ?? (sample.trim() || '(sem nome)')
+  return groups.get(norm(sample))?.name ?? (sample.trim() || t('(sem nome)'))
 }

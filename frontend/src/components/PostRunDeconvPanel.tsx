@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { t } from '@horun/design-system'
 import { ApiError } from '../api/client'
 import {
   postrunApi,
@@ -174,15 +175,18 @@ export function PostRunDeconvPanel({
       const mats = Array.from(missing)
       problems.push(
         (mats.length
-          ? `${skipped} análise(s) sem referência de ${mats.join(', ')} neste ciclo${s.mode === 'template' ? ' (com molde)' : ''}. ` +
-            `Crie primeiro: abra as corridas do puro, modo Livre, 1 pico, nome ${mats[0]}, Ajustar todas, Salvar, e Criar referência ` +
-            `em "Referências dos materiais puros".`
-          : `${skipped} análise(s) sem referência marcada.`) +
-          (unknown ? ` ${unknown} com a composição não identificada — clique em "composição?" na lista de análises e informe.` : ''),
+          ? t('{n} análise(s) sem referência de {mats} neste ciclo{molde}. Crie primeiro: abra as corridas do puro, modo Livre, 1 pico, nome {mat}, Ajustar todas, Salvar, e Criar referência em "Referências dos materiais puros".', {
+              n: skipped,
+              mats: mats.join(', '),
+              molde: s.mode === 'template' ? t(' (com molde)') : '',
+              mat: mats[0],
+            })
+          : t('{n} análise(s) sem referência marcada.', { n: skipped })) +
+          (unknown ? ` ${t('{n} com a composição não identificada — clique em "composição?" na lista de análises e informe.', { n: unknown })}` : ''),
       )
     }
     if (specs.length === 0) {
-      setMessage(problems.join(' ') || 'Nada para ajustar.')
+      setMessage(problems.join(' ') || t('Nada para ajustar.'))
       return
     }
     setBusy(true)
@@ -193,11 +197,11 @@ export function PostRunDeconvPanel({
       for (const r of res) if (!r.ok) problems.push(`${analysesByToken[r.token]?.filename ?? r.token}: ${r.error}`)
       onResults(ok)
       setMessage(
-        `Ajustada(s) ${ok.length} análise(s) — confira e toque em Salvar para gravar.` +
-          (problems.length ? ` Não ajustadas: ${problems.join(' ')}` : ''),
+        t('Ajustada(s) {n} análise(s) — confira e toque em Salvar para gravar.', { n: ok.length }) +
+          (problems.length ? ` ${t('Não ajustadas: {lista}', { lista: problems.join(' ') })}` : ''),
       )
     } catch (err) {
-      setMessage(err instanceof ApiError ? err.message : 'Erro na deconvolução')
+      setMessage(err instanceof ApiError ? err.message : t('Erro na deconvolução'))
     } finally {
       setBusy(false)
     }
@@ -226,15 +230,17 @@ export function PostRunDeconvPanel({
   return (
     <div className="flex flex-col gap-3 rounded-2xl border p-3 border-[var(--color-border)] bg-[var(--color-bg-elevated)] shadow-[var(--shadow-card)]">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <span className="text-sm font-semibold">Deconvolução — picos (amostras virtuais)</span>
+        <span className="text-sm font-semibold">{t('Deconvolução — picos (amostras virtuais)')}</span>
         <span className="text-xs text-[var(--color-text-muted)]">
-          janela = a região acima (início {win.startIdx} · fim {win.endIdx}, baseline {win.baselineMode === 'linear' ? 'reta' : 'fixa'})
+          {win.baselineMode === 'linear'
+            ? t('janela = a região acima (início {ini} · fim {fim}, baseline reta)', { ini: win.startIdx, fim: win.endIdx })
+            : t('janela = a região acima (início {ini} · fim {fim}, baseline fixa)', { ini: win.startIdx, fim: win.endIdx })}
         </span>
       </div>
 
       <div className="grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-6">
         <label className="flex flex-col gap-1 text-xs text-[var(--color-text-muted)]">
-          Modo
+          {t('Modo')}
           <select
             className={inputClass}
             value={s.mode}
@@ -245,24 +251,24 @@ export function PostRunDeconvPanel({
               onModeChange?.(mode)
             }}
           >
-            <option value="free">Livre</option>
-            <option value="guided">Gaussiana guiada (usa a gaussiana de referência)</option>
-            <option value="template">Molde (usa o molde do material puro)</option>
+            <option value="free">{t('Livre')}</option>
+            <option value="guided">{t('Gaussiana guiada (usa a gaussiana de referência)')}</option>
+            <option value="template">{t('Molde (usa o molde do material puro)')}</option>
           </select>
         </label>
         {s.mode !== 'template' && (
           <label className="flex flex-col gap-1 text-xs text-[var(--color-text-muted)]">
-            Forma do pico
+            {t('Forma do pico')}
             <select className={inputClass} value={s.shape} onChange={(e) => setS({ ...s, shape: e.target.value as DeconvShape })}>
-              <option value="bigaussian">Gaussiana assimétrica</option>
-              <option value="gaussian">Gaussiana</option>
+              <option value="bigaussian">{t('Gaussiana assimétrica')}</option>
+              <option value="gaussian">{t('Gaussiana')}</option>
             </select>
           </label>
         )}
         {s.mode === 'free' ? (
           <>
             <label className="flex flex-col gap-1 text-xs text-[var(--color-text-muted)]">
-              Nº de picos
+              {t('Nº de picos')}
               <input
                 type="number"
                 min={1}
@@ -273,15 +279,15 @@ export function PostRunDeconvPanel({
               />
             </label>
             <label className="flex flex-col gap-1 text-xs text-[var(--color-text-muted)]">
-              Nomes (material)
-              <input className={inputClass} value={s.names} placeholder="ex.: PS" onChange={(e) => setS({ ...s, names: e.target.value })} />
+              {t('Nomes (material)')}
+              <input className={inputClass} value={s.names} placeholder={t('ex.: PS')} onChange={(e) => setS({ ...s, names: e.target.value })} />
             </label>
             <label className="flex flex-col gap-1 text-xs text-[var(--color-text-muted)] md:col-span-2">
-              Centros iniciais (°C, opcional)
+              {t('Centros iniciais (°C, opcional)')}
               <input
                 className={inputClass}
                 value={s.guesses}
-                placeholder="ex.: 440, 495 — vazio = automático"
+                placeholder={t('ex.: 440, 495 — vazio = automático')}
                 onChange={(e) => setS({ ...s, guesses: e.target.value })}
               />
             </label>
@@ -289,16 +295,16 @@ export function PostRunDeconvPanel({
         ) : (
           <>
             <label className="flex flex-col gap-1 text-xs text-[var(--color-text-muted)]">
-              Tolerância do centro (± °C)
+              {t('Tolerância do centro (± °C)')}
               <input type="number" min={0} className={inputClass} value={s.tolC} onChange={(e) => setS({ ...s, tolC: Number(e.target.value) || 0 })} />
             </label>
             <label className="flex flex-col gap-1 text-xs text-[var(--color-text-muted)]">
-              {s.mode === 'template' ? 'Dilatação do molde (± %)' : 'Tolerância da largura (± %)'}
+              {s.mode === 'template' ? t('Dilatação do molde (± %)') : t('Tolerância da largura (± %)')}
               <input type="number" min={0} className={inputClass} value={s.tolW} onChange={(e) => setS({ ...s, tolW: Number(e.target.value) || 0 })} />
             </label>
             <label className="flex items-center gap-2 self-end text-xs md:col-span-2">
               <input type="checkbox" checked={s.byComposition} onChange={(e) => setS({ ...s, byComposition: e.target.checked })} />
-              referências pela composição de cada análise
+              {t('referências pela composição de cada análise')}
             </label>
           </>
         )}
@@ -306,27 +312,25 @@ export function PostRunDeconvPanel({
 
       {s.mode === 'template' && (
         <p className="text-xs text-[var(--color-text-muted)]">
-          Cada componente é a <strong>curva média do material puro</strong> (o molde, com área 1). O ajuste solta a área e,
-          dentro dos limites, a posição (± °C) e a <strong>dilatação</strong> — esticar ou encolher o molde no tempo (× 1,05 =
-          5 % mais largo), mantendo a área. Os limites não são o valor: o ajuste escolhe o melhor dentro deles. Use a
-          "dilatação natural" da aba Referências como guia (o dobro dela é uma boa folga). Para as curvas de calibração,
-          ajuste também os puros neste modo e salve.
+          {t('Cada componente é a')} <strong>{t('curva média do material puro')}</strong>{' '}
+          {t('(o molde, com área 1). O ajuste solta a área e, dentro dos limites, a posição (± °C) e a')}{' '}
+          <strong>{t('dilatação')}</strong>{' '}
+          {t('— esticar ou encolher o molde no tempo (× 1,05 = 5 % mais largo), mantendo a área. Os limites não são o valor: o ajuste escolhe o melhor dentro deles. Use a "dilatação natural" da aba Referências como guia (o dobro dela é uma boa folga). Para as curvas de calibração, ajuste também os puros neste modo e salve.')}
         </p>
       )}
       {(s.mode === 'guided' || s.mode === 'template') && (
         <div className="text-xs">
           {cycleRefs.length === 0 ? (
             <span className="text-[var(--color-text-muted)]">
-              Nenhuma referência neste ciclo ainda — ajuste as corridas do material puro no modo Livre (nomeie o pico, ex.: PS),
-              salve e crie a referência abaixo.
+              {t('Nenhuma referência neste ciclo ainda — ajuste as corridas do material puro no modo Livre (nomeie o pico, ex.: PS), salve e crie a referência abaixo.')}
             </span>
           ) : (
             <div className="flex flex-wrap items-center gap-3">
-              <span className="text-[var(--color-text-muted)]">Referências:</span>
+              <span className="text-[var(--color-text-muted)]">{t('Referências:')}</span>
               {cycleRefs.map((r) => {
                 const auto = s.byComposition && (analysis?.components ?? Object.keys(analysis?.composition ?? {})).includes(r.name)
                 return (
-                  <label key={r.id} className="flex items-center gap-1" title={`${r.n_runs} corrida(s) · ${r.cycle_label}`}>
+                  <label key={r.id} className="flex items-center gap-1" title={t('{n} corrida(s) · {ciclo}', { n: r.n_runs, ciclo: r.cycle_label })}>
                     <input
                       type="checkbox"
                       disabled={s.byComposition}
@@ -335,9 +339,9 @@ export function PostRunDeconvPanel({
                         setS({ ...s, refIds: e.target.checked ? [...s.refIds, r.id] : s.refIds.filter((id) => id !== r.id) })
                       }
                     />
-                    {r.name} ({s.mode === 'template' ? 'molde' : 'gaussiana'} · {r.peaks.map((p) => `${p.mu_c?.toFixed(0)} °C`).join(', ')})
+                    {r.name} ({s.mode === 'template' ? t('molde') : t('gaussiana')} · {r.peaks.map((p) => `${p.mu_c?.toFixed(0)} °C`).join(', ')})
                     {s.mode === 'template' && !r.has_template && (
-                      <span className="text-[var(--color-danger)]" title="criada antes do molde — apague e crie de novo"> sem molde</span>
+                      <span className="text-[var(--color-danger)]" title={t('criada antes do molde — apague e crie de novo')}> {t('sem molde')}</span>
                     )}
                   </label>
                 )
@@ -349,21 +353,21 @@ export function PostRunDeconvPanel({
 
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className={btnClass} onClick={() => void run([token])} disabled={busy}>
-          Ajustar
+          {t('Ajustar')}
         </button>
         {openTokens.length > 1 && (
           <button type="button" className={btnClass} onClick={() => void run(openTokens)} disabled={busy}>
-            Ajustar todas as abertas ({openTokens.length})
+            {t('Ajustar todas as abertas ({n})', { n: openTokens.length })}
           </button>
         )}
         {entry && !entry.removed && (
           <button type="button" className={btnClass} onClick={onRemove} disabled={busy}>
-            {entry.savedId ? 'Remover deconvolução' : 'Descartar ajuste'}
+            {entry.savedId ? t('Remover deconvolução') : t('Descartar ajuste')}
           </button>
         )}
         {entry && (
           <span className="text-xs" style={{ color: entry.dirty ? 'var(--color-warning, #b26a00)' : 'var(--color-text-muted)' }}>
-            {entry.removed ? 'será removida ao salvar' : entry.dirty ? 'não salva' : 'salva'}
+            {entry.removed ? t('será removida ao salvar') : entry.dirty ? t('não salva') : t('salva')}
           </span>
         )}
       </div>
@@ -375,15 +379,15 @@ export function PostRunDeconvPanel({
             <span>R² {result.r2.toFixed(4)}</span>
             <span>BIC {result.bic.toFixed(0)}</span>
             <span>
-              Σ picos = {((100 * result.total_area_s) / (result.window_area_s || 1)).toFixed(1)} % da área da janela
+              {t('Σ picos = {v} % da área da janela', { v: ((100 * result.total_area_s) / (result.window_area_s || 1)).toFixed(1) })}
             </span>
-            {result.spec.mode !== 'template' && <span>{result.spec.shape === 'bigaussian' ? 'gaussiana assimétrica' : 'gaussiana'}</span>}
+            {result.spec.mode !== 'template' && <span>{result.spec.shape === 'bigaussian' ? t('gaussiana assimétrica') : t('gaussiana')}</span>}
             <span>
               {result.spec.mode === 'template'
-                ? `molde do puro (± ${result.spec.tol_c} °C, dilatação ± ${result.spec.tol_width_pct} %)`
+                ? t('molde do puro (± {c} °C, dilatação ± {w} %)', { c: result.spec.tol_c, w: result.spec.tol_width_pct })
                 : result.spec.mode === 'guided'
-                  ? `guiada pela gaussiana de referência (± ${result.spec.tol_c} °C, ± ${result.spec.tol_width_pct} %)`
-                  : 'livre'}
+                  ? t('guiada pela gaussiana de referência (± {c} °C, ± {w} %)', { c: result.spec.tol_c, w: result.spec.tol_width_pct })
+                  : t('livre')}
             </span>
           </div>
           {result.warnings.map((w) => (
@@ -395,14 +399,14 @@ export function PostRunDeconvPanel({
             <table className="w-full text-left text-sm">
               <thead className="text-[var(--color-text-muted)]">
                 <tr>
-                  <th className="py-1 pr-3">Pico</th>
-                  <th className="py-1 pr-3">Tpico (°C)</th>
-                  <th className="py-1 pr-3">ΔTmax vs ref.</th>
-                  <th className="py-1 pr-3">Área (sinal·s)</th>
-                  <th className="py-1 pr-3">% do total</th>
-                  <th className="py-1 pr-3">Largura (s)</th>
-                  {result.spec.mode === 'template' && <th className="py-1 pr-3">Largura puro → mistura (°C)</th>}
-                  <th className="py-1 pr-3">Δlargura vs ref.</th>
+                  <th className="py-1 pr-3">{t('Pico')}</th>
+                  <th className="py-1 pr-3">{t('Tpico (°C)')}</th>
+                  <th className="py-1 pr-3">{t('ΔTmax vs ref.')}</th>
+                  <th className="py-1 pr-3">{t('Área (sinal·s)')}</th>
+                  <th className="py-1 pr-3">{t('% do total')}</th>
+                  <th className="py-1 pr-3">{t('Largura (s)')}</th>
+                  {result.spec.mode === 'template' && <th className="py-1 pr-3">{t('Largura puro → mistura (°C)')}</th>}
+                  <th className="py-1 pr-3">{t('Δlargura vs ref.')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -414,7 +418,7 @@ export function PostRunDeconvPanel({
                         <input
                           className={`${inputClass} inline-block w-24 text-xs`}
                           value={p.name}
-                          title="nome do material deste pico (vira a amostra virtual)"
+                          title={t('nome do material deste pico (vira a amostra virtual)')}
                           onChange={(e) => renamePeak(i, e.target.value)}
                         />
                       ) : (
@@ -424,7 +428,7 @@ export function PostRunDeconvPanel({
                     <td className="py-1 pr-3 tabular-nums">{p.mu_c?.toFixed(1) ?? '—'}</td>
                     <td className="py-1 pr-3 tabular-nums">
                       {p.delta_mu_c !== null ? `${p.delta_mu_c >= 0 ? '+' : ''}${p.delta_mu_c.toFixed(1)} °C` : '—'}
-                      {p.at_bound && <span title="no limite da tolerância"> ⚠</span>}
+                      {p.at_bound && <span title={t('no limite da tolerância')}> ⚠</span>}
                     </td>
                     <td className="py-1 pr-3 tabular-nums">
                       {fmtNum(p.area_s)} ± {fmtNum(p.u_area_s)}
@@ -433,17 +437,17 @@ export function PostRunDeconvPanel({
                     <td className="py-1 pr-3 tabular-nums">
                       {fmtNum(p.fwhm_s)}
                       {result.spec.mode === 'template' && p.stretch != null ? (
-                        <span className="block text-[10px] text-[var(--color-text-dim)]">dilatação × {p.stretch.toFixed(3)}</span>
+                        <span className="block text-[10px] text-[var(--color-text-dim)]">{t('dilatação × {v}', { v: p.stretch.toFixed(3) })}</span>
                       ) : (
                         result.spec.shape === 'bigaussian' && (
                           <span className="block text-[10px] text-[var(--color-text-dim)]">
-                            σ esq. {p.sigma_l_s.toFixed(1)} · dir. {p.sigma_r_s.toFixed(1)}
+                            {t('σ esq. {l} · dir. {r}', { l: p.sigma_l_s.toFixed(1), r: p.sigma_r_s.toFixed(1) })}
                           </span>
                         )
                       )}
                     </td>
                     {result.spec.mode === 'template' && (
-                      <td className="py-1 pr-3 tabular-nums" title="largura à meia altura">
+                      <td className="py-1 pr-3 tabular-nums" title={t('largura à meia altura')}>
                         {p.pure_fwhm_c != null && p.fwhm_c != null ? `${p.pure_fwhm_c.toFixed(1)} → ${p.fwhm_c.toFixed(1)}` : '—'}
                       </td>
                     )}
@@ -458,24 +462,22 @@ export function PostRunDeconvPanel({
           {shapeSeries.length > 0 && (
             <div>
               <span className="text-xs text-[var(--color-text-muted)]">
-                Forma: molde do puro (pontilhado) × componente na mistura (cheio), cada um dividido pela própria altura e
-                centrado no próprio máximo — sem o deslocamento e sem a área, sobra só a mudança de forma. Os dois lados
-                alargando por igual = a dilatação uniforme do modelo vale; só um lado = a mistura mudou a forma.
+                {t('Forma: molde do puro (pontilhado) × componente na mistura (cheio), cada um dividido pela própria altura e centrado no próprio máximo — sem o deslocamento e sem a área, sobra só a mudança de forma. Os dois lados alargando por igual = a dilatação uniforme do modelo vale; só um lado = a mistura mudou a forma.')}
               </span>
               <PostRunLinesPlot
                 series={shapeSeries}
-                xLabel="temperatura em relação ao máximo (°C)"
-                yLabel="sinal ÷ altura"
+                xLabel={t('temperatura em relação ao máximo (°C)')}
+                yLabel={t('sinal ÷ altura')}
                 height={240}
-                vLines={[{ x: 0, label: 'máximo' }]}
+                vLines={[{ x: 0, label: t('máximo') }]}
                 legend={result.peaks.map((pk) => ({ label: pk.name, color: materialColor(pk.name, result.peaks.map((q) => q.name)) }))}
               />
             </div>
           )}
           {residuals.length > 0 && (
             <div>
-              <span className="text-xs text-[var(--color-text-muted)]">Resíduo (sinal − ajuste) ao longo da janela — sem padrão = bom ajuste</span>
-              <PostRunScatterPlot points={residuals} xLabel="tempo (s)" yLabel="resíduo" hLine={0} height={170} xFromData asLine />
+              <span className="text-xs text-[var(--color-text-muted)]">{t('Resíduo (sinal − ajuste) ao longo da janela — sem padrão = bom ajuste')}</span>
+              <PostRunScatterPlot points={residuals} xLabel={t('tempo (s)')} yLabel={t('resíduo')} hLine={0} height={170} xFromData asLine />
             </div>
           )}
         </>
@@ -483,11 +485,11 @@ export function PostRunDeconvPanel({
 
       <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--color-text-muted)]">
         <span>
-          Referências dos materiais puros: {references.filter((r) => r.channel === channel).length} neste canal.
+          {t('Referências dos materiais puros: {n} neste canal.', { n: references.filter((r) => r.channel === channel).length })}
         </span>
         {onOpenReferences && (
           <button type="button" className="text-[var(--color-primary)] hover:underline" onClick={onOpenReferences}>
-            fazer tudo passo a passo na aba Deconvolução →
+            {t('fazer tudo passo a passo na aba Deconvolução →')}
           </button>
         )}
       </div>

@@ -4,6 +4,7 @@
 // convenção AAAA-MM-DD_código_réplica, basta digitar o extra. Toda mudança
 // é conferida no servidor (dry_run) antes de habilitar o botão.
 import { useEffect, useState } from 'react'
+import { t, fillNodes } from '@horun/design-system'
 import { ApiError } from '../api/client'
 import { postrunApi, type AnalysisSummary, type RenameInfo, type RenameResult } from '../api/postrun'
 import { RockEvalNameHint } from './RockEvalNameHint'
@@ -38,7 +39,7 @@ export function RenameAnalysisModal({ analysis, jobs, onClose, onDone }: Props) 
         setFullName(i.analysis_name)
         setMode(i.follows_convention ? 'extra' : 'full')
       })
-      .catch((err) => setLoadError(err instanceof ApiError ? err.message : 'Erro ao carregar a análise'))
+      .catch((err) => setLoadError(err instanceof ApiError ? err.message : t('Erro ao carregar a análise')))
   }, [analysis.token])
 
   const body = {
@@ -58,7 +59,7 @@ export function RenameAnalysisModal({ analysis, jobs, onClose, onDone }: Props) 
       postrunApi
         .renameAnalysis({ ...body, dry_run: true })
         .then(setPreview)
-        .catch((err) => setPreviewError(err instanceof ApiError ? err.message : 'Erro ao validar'))
+        .catch((err) => setPreviewError(err instanceof ApiError ? err.message : t('Erro ao validar')))
     }, 300)
     return () => clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -70,7 +71,7 @@ export function RenameAnalysisModal({ analysis, jobs, onClose, onDone }: Props) 
     try {
       onDone(await postrunApi.renameAnalysis(body))
     } catch (err) {
-      setSubmitError(err instanceof ApiError ? err.message : 'Erro ao renomear')
+      setSubmitError(err instanceof ApiError ? err.message : t('Erro ao renomear'))
     } finally {
       setSubmitting(false)
     }
@@ -80,18 +81,20 @@ export function RenameAnalysisModal({ analysis, jobs, onClose, onDone }: Props) 
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center sm:p-4" onClick={onClose}>
       <div
         role="dialog"
-        aria-label="Renomear análise"
+        aria-label={t('Renomear análise')}
         className="max-h-[100dvh] w-full max-w-lg overflow-y-auto rounded-t-xl border border-[var(--color-border)] bg-[var(--color-bg-elevated)] p-5 shadow-xl sm:max-h-[90vh] sm:rounded-xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 className="mb-1 text-base font-semibold text-[var(--color-text)]">Renomear análise</h2>
+        <h2 className="mb-1 text-base font-semibold text-[var(--color-text)]">{t('Renomear análise')}</h2>
         <p className="mb-4 text-xs text-[var(--color-text-muted)]">
-          Move o <code>.B00</code> e o <code>.B00~</code> no equipamento. O conteúdo dos arquivos não muda; o histórico
-          guarda o nome original e passa a mostrar o atual.
+          {fillNodes(
+            t('Move o {b00} e o {b00t} no equipamento. O conteúdo dos arquivos não muda; o histórico guarda o nome original e passa a mostrar o atual.'),
+            { b00: <code>.B00</code>, b00t: <code>.B00~</code> },
+          )}
         </p>
 
         {loadError && <p className="mb-3 text-sm text-red-600">{loadError}</p>}
-        {!info && !loadError && <p className="text-sm text-[var(--color-text-muted)]">Carregando…</p>}
+        {!info && !loadError && <p className="text-sm text-[var(--color-text-muted)]">{t('Carregando…')}</p>}
 
         {info && (
           <>
@@ -99,7 +102,7 @@ export function RenameAnalysisModal({ analysis, jobs, onClose, onDone }: Props) 
               <div className="font-mono text-[var(--color-text)]">{info.analysis_name}</div>
               <div className="text-[var(--color-text-muted)]">
                 job {info.job}
-                {info.renamed_from ? ` · renomeada de ${info.renamed_from}` : ''}
+                {info.renamed_from ? ` · ${t('renomeada de {name}', { name: info.renamed_from })}` : ''}
               </div>
             </div>
 
@@ -113,11 +116,11 @@ export function RenameAnalysisModal({ analysis, jobs, onClose, onDone }: Props) 
                   <div className="mb-3 flex gap-4 text-sm">
                     <label className="flex items-center gap-1.5">
                       <input type="radio" checked={mode === 'extra'} onChange={() => setMode('extra')} />
-                      Acrescentar extra
+                      {t('Acrescentar extra')}
                     </label>
                     <label className="flex items-center gap-1.5">
                       <input type="radio" checked={mode === 'full'} onChange={() => setMode('full')} />
-                      Nome completo
+                      {t('Nome completo')}
                     </label>
                   </div>
                 )}
@@ -125,27 +128,27 @@ export function RenameAnalysisModal({ analysis, jobs, onClose, onDone }: Props) 
                 {mode === 'extra' ? (
                   <label className="mb-3 block text-sm">
                     <span className="mb-1 block text-[var(--color-text-muted)]">
-                      Extra {info.current_extra ? `(hoje: ${info.current_extra})` : ''}
+                      {t('Extra')} {info.current_extra ? t('(hoje: {extra})', { extra: info.current_extra }) : ''}
                     </span>
                     <input
                       className={inputClass}
                       value={extra}
                       onChange={(e) => setExtra(e.target.value)}
-                      placeholder="ex. rep, moido, ciclo2"
+                      placeholder={t('ex. rep, moido, ciclo2')}
                       autoFocus
                     />
                     <RockEvalNameHint value={extra} />
                   </label>
                 ) : (
                   <label className="mb-3 block text-sm">
-                    <span className="mb-1 block text-[var(--color-text-muted)]">Nome da análise</span>
+                    <span className="mb-1 block text-[var(--color-text-muted)]">{t('Nome da análise')}</span>
                     <input className={`${inputClass} font-mono`} value={fullName} onChange={(e) => setFullName(e.target.value)} />
                     {info && fullName.trim() !== info.analysis_name && <RockEvalNameHint value={fullName} />}
                   </label>
                 )}
 
                 <label className="mb-3 block text-sm">
-                  <span className="mb-1 block text-[var(--color-text-muted)]">Job (pasta)</span>
+                  <span className="mb-1 block text-[var(--color-text-muted)]">{t('Job (pasta)')}</span>
                   <input className={inputClass} list="rename-jobs" value={job} onChange={(e) => setJob(e.target.value)} />
                   <datalist id="rename-jobs">
                     {jobs.map((j) => (
@@ -158,9 +161,9 @@ export function RenameAnalysisModal({ analysis, jobs, onClose, onDone }: Props) 
                   {previewError && <p className="text-red-600">{previewError}</p>}
                   {preview && (
                     <p className="text-[var(--color-text-muted)]">
-                      Vai ficar: <span className="font-mono text-[var(--color-text)]">{preview.new_token}</span>
+                      {fillNodes(t('Vai ficar: {name}'), { name: <span className="font-mono text-[var(--color-text)]">{preview.new_token}</span> })}
                       <br />
-                      (e o <code>.B00~</code> junto, se existir)
+                      {fillNodes(t('(e o {b00t} junto, se existir)'), { b00t: <code>.B00~</code> })}
                     </p>
                   )}
                 </div>
@@ -171,7 +174,7 @@ export function RenameAnalysisModal({ analysis, jobs, onClose, onDone }: Props) 
 
             <div className="flex justify-end gap-2">
               <button type="button" className="rounded-lg px-4 py-2 text-sm text-[var(--color-text-muted)]" onClick={onClose}>
-                Cancelar
+                {t('Cancelar')}
               </button>
               {!info.blocked_reason && (
                 <button
@@ -181,7 +184,7 @@ export function RenameAnalysisModal({ analysis, jobs, onClose, onDone }: Props) 
                   className="rounded-lg px-4 py-2 text-sm font-medium text-[var(--color-primary-contrast)]
                              bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] disabled:opacity-50"
                 >
-                  {submitting ? 'Renomeando…' : 'Renomear'}
+                  {submitting ? t('Renomeando…') : t('Renomear')}
                 </button>
               )}
             </div>

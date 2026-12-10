@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { t } from '@horun/design-system'
 import { METHOD_LABEL, type DeconvMethod, type RecoveryReport, type StudyDetail } from '../api/postrun'
 import { PostRunStudyInspect } from './PostRunStudyInspect'
 import { PostRunStudyTolerance } from './PostRunStudyTolerance'
@@ -109,66 +110,66 @@ const ICONS: Record<ToolKey, ReactNode> = {
 const TOOLS: { key: ToolKey; title: string; color: string; question: string; what: string }[] = [
   {
     key: 'validacao',
-    title: 'Validação',
+    title: t('Validação'),
     color: '#0072B2',
-    question: 'O método acerta amostras que não entraram na curva?',
-    what: 'Quantifica as corridas de validação e compara com a massa pesada: recuperação, viés, RMSEP e repetibilidade entre dias.',
+    question: t('O método acerta amostras que não entraram na curva?'),
+    what: t('Quantifica as corridas de validação e compara com a massa pesada: recuperação, viés, RMSEP e repetibilidade entre dias.'),
   },
   {
     key: 'replicas',
-    title: 'Réplicas',
+    title: t('Réplicas'),
     color: '#56B4E9',
-    question: 'Como ficou cada corrida, uma a uma?',
-    what: 'A corrida com o molde do puro por cima, a forma normalizada e quanto o pico deslocou e alargou.',
+    question: t('Como ficou cada corrida, uma a uma?'),
+    what: t('A corrida com o molde do puro por cima, a forma normalizada e quanto o pico deslocou e alargou.'),
   },
   {
     key: 'tolerancia',
-    title: 'Tolerância ótima',
+    title: t('Tolerância ótima'),
     color: '#009E73',
-    question: 'Quanto o molde pode esticar?',
-    what: 'Reajusta as misturas em várias tolerâncias de dilatação e mostra qual deixa a recuperação mais perto da massa conhecida.',
+    question: t('Quanto o molde pode esticar?'),
+    what: t('Reajusta as misturas em várias tolerâncias de dilatação e mostra qual deixa a recuperação mais perto da massa conhecida.'),
   },
   {
     key: 'comparador',
-    title: 'Comparar modelos',
+    title: t('Comparar modelos'),
     color: '#E69F00',
-    question: 'Molde, gaussiana ou soma ponderada — qual quantifica melhor?',
-    what: 'Ajusta os mesmos dados com vários modelos e põe recuperação, RMSE e BIC lado a lado.',
+    question: t('Molde, gaussiana ou soma ponderada — qual quantifica melhor?'),
+    what: t('Ajusta os mesmos dados com vários modelos e põe recuperação, RMSE e BIC lado a lado.'),
   },
   {
     key: 'interacao',
-    title: 'Interação',
+    title: t('Interação'),
     color: '#D55E00',
-    question: 'Os polímeros se influenciam ao pirolisar juntos?',
-    what: 'Cada mistura contra a previsão sem interação: a curva de diferença, o deslocamento do pico e o alargamento.',
+    question: t('Os polímeros se influenciam ao pirolisar juntos?'),
+    what: t('Cada mistura contra a previsão sem interação: a curva de diferença, o deslocamento do pico e o alargamento.'),
   },
   {
     key: 'robustez',
-    title: 'Robustez',
+    title: t('Robustez'),
     color: '#CC79A7',
-    question: 'O resultado muda se o molde for outro?',
-    what: 'Refaz o molde sem cada corrida pura (deixa-uma-de-fora) e mede quanto a massa encontrada varia.',
+    question: t('O resultado muda se o molde for outro?'),
+    what: t('Refaz o molde sem cada corrida pura (deixa-uma-de-fora) e mede quanto a massa encontrada varia.'),
   },
   {
     key: 'identificabilidade',
-    title: 'Picos sobrepostos',
+    title: t('Picos sobrepostos'),
     color: '#7f7f7f',
-    question: 'Dá para separar dois materiais de picos parecidos?',
-    what: 'Mostra quando o ajuste acerta o total mas não sabe dividir a área (ex.: PEAD e PP) — aí, reporte a soma.',
+    question: t('Dá para separar dois materiais de picos parecidos?'),
+    what: t('Mostra quando o ajuste acerta o total mas não sabe dividir a área (ex.: PEAD e PP) — aí, reporte a soma.'),
   },
   {
     key: 'pca',
     title: 'PCA',
     color: '#0f9fb5',
-    question: 'Como as corridas se agrupam — e quais fogem do padrão?',
-    what: 'Cada curva vira um ponto: réplicas juntas, misturas entre os puros, outliers e deriva entre dias. Os loadings mostram em que temperatura está a diferença.',
+    question: t('Como as corridas se agrupam — e quais fogem do padrão?'),
+    what: t('Cada curva vira um ponto: réplicas juntas, misturas entre os puros, outliers e deriva entre dias. Os loadings mostram em que temperatura está a diferença.'),
   },
   {
     key: 'pls',
     title: 'PLS',
     color: '#7b61c9',
-    question: 'Dá para quantificar pela curva inteira, sem deconvoluir?',
-    what: 'Aprende com as misturas conhecidas a prever a massa (ou fração) de cada material — interação incluída. Validação cruzada por composição.',
+    question: t('Dá para quantificar pela curva inteira, sem deconvoluir?'),
+    what: t('Aprende com as misturas conhecidas a prever a massa (ou fração) de cada material — interação incluída. Validação cruzada por composição.'),
   },
 ]
 
@@ -185,9 +186,9 @@ export function PostRunStudyTools({
   const [open, setOpen] = useState<ToolKey | null>(null)
   const empty = detail.tokens.length === 0
   const disabledWhy = (k: ToolKey): string | null => {
-    if (empty) return 'o estudo ainda não tem análises'
-    if ((k === 'pca' || k === 'pls') && detail.tokens.length < 3) return 'precisa de pelo menos 3 corridas'
-    if (k === 'replicas' && !(report && report.report.runs.length > 0)) return 'sem deconvolução salva neste método'
+    if (empty) return t('o estudo ainda não tem análises')
+    if ((k === 'pca' || k === 'pls') && detail.tokens.length < 3) return t('precisa de pelo menos 3 corridas')
+    if (k === 'replicas' && !(report && report.report.runs.length > 0)) return t('sem deconvolução salva neste método')
     return null
   }
   const tool = TOOLS.find((t) => t.key === open) ?? null
@@ -195,9 +196,9 @@ export function PostRunStudyTools({
   return (
     <div className={cardClass}>
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="font-semibold">Ferramentas do estudo</h3>
+        <h3 className="font-semibold">{t('Ferramentas do estudo')}</h3>
         <span className="text-xs text-[var(--color-text-muted)]">
-          clique numa ferramenta para abri-la · método: <strong>{METHOD_LABEL[method]}</strong> (troque no alto, em Recuperação)
+          {t('clique numa ferramenta para abri-la · método:')} <strong>{METHOD_LABEL[method]}</strong> {t('(troque no alto, em Recuperação)')}
         </span>
       </div>
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
@@ -246,7 +247,7 @@ export function PostRunStudyTools({
               <span className="text-xs font-normal text-[var(--color-text-muted)]">— {tool.question}</span>
             </h4>
             <button type="button" className="text-xs text-[var(--color-text-muted)] hover:underline" onClick={() => setOpen(null)}>
-              fechar
+              {t('fechar')}
             </button>
           </div>
           <ToolBody tool={tool.key} detail={detail} report={report} method={method} />
@@ -276,9 +277,7 @@ function ToolBody({
       return (
         <>
           <Help>
-            Marque as corridas de calibração e as de validação (independentes das curvas). As de validação são quantificadas
-            pelas curvas e comparadas com a massa pesada: recuperação, viés, RMSEP e precisão intermediária (ANOVA com o dia
-            como fator) — {METHOD_LABEL[method]}.
+            {t('Marque as corridas de calibração e as de validação (independentes das curvas). As de validação são quantificadas pelas curvas e comparadas com a massa pesada: recuperação, viés, RMSEP e precisão intermediária (ANOVA com o dia como fator) — {metodo}.', { metodo: METHOD_LABEL[method] })}
           </Help>
           <PostRunValidationPanel key={detail.id} studyId={detail.id} analyses={detail.analyses} method={method} editable={detail.status === 'aberto'} />
         </>
@@ -286,7 +285,7 @@ function ToolBody({
     case 'replicas':
       return report ? (
         <>
-          <Help>Escolha uma réplica para ver a corrida com o molde do puro sobreposto e a forma normalizada ({METHOD_LABEL[method]}).</Help>
+          <Help>{t('Escolha uma réplica para ver a corrida com o molde do puro sobreposto e a forma normalizada ({metodo}).', { metodo: METHOD_LABEL[method] })}</Help>
           <PostRunStudyInspect report={report.report} method={method} />
         </>
       ) : null
@@ -294,8 +293,7 @@ function ToolBody({
       return (
         <>
           <Help>
-            Qual tolerância de largura (dilatação do molde) faz a recuperação das misturas chegar mais perto das massas
-            conhecidas — a curva RMSE × tolerância deste sistema. Nada é gravado.
+            {t('Qual tolerância de largura (dilatação do molde) faz a recuperação das misturas chegar mais perto das massas conhecidas — a curva RMSE × tolerância deste sistema. Nada é gravado.')}
           </Help>
           <PostRunStudyTolerance key={detail.id} studyId={detail.id} />
         </>
@@ -304,9 +302,7 @@ function ToolBody({
       return (
         <>
           <Help>
-            Puros e misturas do estudo ajustados por vários modelos — mesma janela, mesmas referências — cada um com as
-            próprias curvas (refeitas com os puros no mesmo modelo). Recuperação, RMSE e BIC lado a lado; as ablações do molde
-            mostram o que a deformação (centro, dilatação) acrescenta. A soma ponderada segue a ideia de Pawar e Kim (2025).
+            {t('Puros e misturas do estudo ajustados por vários modelos — mesma janela, mesmas referências — cada um com as próprias curvas (refeitas com os puros no mesmo modelo). Recuperação, RMSE e BIC lado a lado; as ablações do molde mostram o que a deformação (centro, dilatação) acrescenta. A soma ponderada segue a ideia de Pawar e Kim (2025).')}
           </Help>
           <PostRunModelCompare key={detail.id} studyId={detail.id} />
         </>
@@ -315,9 +311,7 @@ function ToolBody({
       return (
         <>
           <Help>
-            Cada mistura contra a previsão sem interação (os moldes dos puros com as massas esperadas): a curva de diferença e
-            o ΔM, como em Pawar e Kim (2025); ΔTmax e Δlargura × fração; e os parâmetros que bateram no limite —{' '}
-            {METHOD_LABEL[method]}.
+            {t('Cada mistura contra a previsão sem interação (os moldes dos puros com as massas esperadas): a curva de diferença e o ΔM, como em Pawar e Kim (2025); ΔTmax e Δlargura × fração; e os parâmetros que bateram no limite — {metodo}.', { metodo: METHOD_LABEL[method] })}
           </Help>
           <PostRunInteractionPanel key={`${detail.id}-${method}`} studyId={detail.id} method={method} />
         </>
@@ -326,9 +320,7 @@ function ToolBody({
       return (
         <>
           <Help>
-            Quanto a quantificação depende do molde: refaz o molde do material sem cada corrida pura (deixa-uma-de-fora),
-            reajusta puros e misturas e requantifica — sem gravar. Daí sai o termo do molde na incerteza combinada. Opcional:
-            compara com o molde de outro lote, grade ou granulometria.
+            {t('Quanto a quantificação depende do molde: refaz o molde do material sem cada corrida pura (deixa-uma-de-fora), reajusta puros e misturas e requantifica — sem gravar. Daí sai o termo do molde na incerteza combinada. Opcional: compara com o molde de outro lote, grade ou granulometria.')}
           </Help>
           <PostRunRobustnessPanel key={detail.id} studyId={detail.id} analyses={detail.analyses} />
         </>
@@ -337,9 +329,7 @@ function ToolBody({
       return (
         <>
           <Help>
-            Análise de componentes principais (PCA): cada corrida vira uma linha da matriz X (o sinal em cada temperatura, na
-            janela e linha de base salvas), e a PCA gira os eixos para a direção em que as corridas mais diferem. Exploração,
-            sem usar a composição — ela só colore os pontos. Nada é gravado.
+            {t('Análise de componentes principais (PCA): cada corrida vira uma linha da matriz X (o sinal em cada temperatura, na janela e linha de base salvas), e a PCA gira os eixos para a direção em que as corridas mais diferem. Exploração, sem usar a composição — ela só colore os pontos. Nada é gravado.')}
           </Help>
           <PostRunStudyPCA key={detail.id} studyId={detail.id} totalRuns={detail.tokens.length} channel={detail.channel} />
         </>
@@ -348,9 +338,7 @@ function ToolBody({
       return (
         <>
           <Help>
-            Regressão por mínimos quadrados parciais (PLS): um modelo por material que liga a curva inteira à massa (ou fração)
-            conhecida. Ao contrário da deconvolução, não supõe que a mistura seja a soma dos puros — mas precisa de misturas de
-            calibração e não vale fora delas. Usa as corridas com composição completa (puros e misturas). Nada é gravado.
+            {t('Regressão por mínimos quadrados parciais (PLS): um modelo por material que liga a curva inteira à massa (ou fração) conhecida. Ao contrário da deconvolução, não supõe que a mistura seja a soma dos puros — mas precisa de misturas de calibração e não vale fora delas. Usa as corridas com composição completa (puros e misturas). Nada é gravado.')}
           </Help>
           <PostRunStudyPLS key={detail.id} studyId={detail.id} />
         </>
@@ -359,9 +347,7 @@ function ToolBody({
       return (
         <>
           <Help>
-            Picos muito sobrepostos (ex.: PEAD e PP): o ajuste acerta o total, mas não sabe dividir a área — as áreas saem
-            fortemente correlacionadas. Com |ρ| &gt; 0,9, reporte a soma do par. O bootstrap dos resíduos reajusta a mistura
-            muitas vezes e mostra quanto a massa de cada material (e a da soma) varia — {METHOD_LABEL[method]}.
+            {t('Picos muito sobrepostos (ex.: PEAD e PP): o ajuste acerta o total, mas não sabe dividir a área — as áreas saem fortemente correlacionadas. Com |ρ| > 0,9, reporte a soma do par. O bootstrap dos resíduos reajusta a mistura muitas vezes e mostra quanto a massa de cada material (e a da soma) varia — {metodo}.', { metodo: METHOD_LABEL[method] })}
           </Help>
           <PostRunIdentifiabilityPanel key={`${detail.id}-${method}`} studyId={detail.id} method={method} />
         </>

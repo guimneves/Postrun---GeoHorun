@@ -5,15 +5,16 @@
 // tela mostra, análise por análise, o que vai acontecer (prévia no servidor)
 // e depois o que aconteceu.
 import { useEffect, useState } from 'react'
+import { t, fillNodes } from '@horun/design-system'
 import { ApiError } from '../api/client'
 import { postrunApi, type MoveBatchItem, type MoveBatchResult } from '../api/postrun'
 import { inputLgClass as inputClass } from '../ui/classes'
 
 const STATUS_LABEL: Record<MoveBatchItem['status'], string> = {
-  planned: 'vai mover',
-  done: 'movida',
-  failed: 'não movida',
-  skipped: 'ignorada',
+  planned: t('vai mover'),
+  done: t('movida'),
+  failed: t('não movida'),
+  skipped: t('ignorada'),
 }
 
 const STATUS_COLOR: Record<MoveBatchItem['status'], string> = {
@@ -56,7 +57,7 @@ export function MoveAnalysesBatchModal({ tokens, jobs, currentJob, onClose, onDo
       postrunApi
         .moveBatch({ tokens, job: target, dry_run: true })
         .then(setPreview)
-        .catch((err) => setPreviewError(err instanceof ApiError ? err.message : 'Erro ao validar'))
+        .catch((err) => setPreviewError(err instanceof ApiError ? err.message : t('Erro ao validar')))
     }, 300)
     return () => clearTimeout(timer)
   }, [target, tokens, result])
@@ -69,7 +70,7 @@ export function MoveAnalysesBatchModal({ tokens, jobs, currentJob, onClose, onDo
     try {
       setResult(await postrunApi.moveBatch({ tokens, job: target }))
     } catch (err) {
-      setSubmitError(err instanceof ApiError ? err.message : 'Erro ao mover')
+      setSubmitError(err instanceof ApiError ? err.message : t('Erro ao mover'))
     } finally {
       setSubmitting(false)
     }
@@ -85,28 +86,29 @@ export function MoveAnalysesBatchModal({ tokens, jobs, currentJob, onClose, onDo
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center sm:p-4" onClick={close}>
       <div
         role="dialog"
-        aria-label="Mover análises em lote"
+        aria-label={t('Mover análises em lote')}
         className="flex max-h-[100dvh] w-full max-w-xl flex-col overflow-y-auto rounded-t-xl border border-[var(--color-border)] bg-[var(--color-bg-elevated)] p-5 shadow-xl sm:max-h-[90vh] sm:rounded-xl"
         onClick={(e) => e.stopPropagation()}
       >
         <h2 className="mb-1 text-base font-semibold text-[var(--color-text)]">
-          Mover {tokens.length} análise{tokens.length === 1 ? '' : 's'} para outro job
+          {tokens.length === 1 ? t('Mover {n} análise para outro job', { n: tokens.length }) : t('Mover {n} análises para outro job', { n: tokens.length })}
         </h2>
         <p className="mb-4 text-xs text-[var(--color-text-muted)]">
-          Move o <code>.B00</code> e o <code>.B00~</code> de cada uma para a pasta do job escolhido, na mesma pasta de
-          método. O conteúdo não muda. Cada análise é conferida separadamente: se uma não puder ser movida (ainda no
-          carrossel, nome já existente no destino…), as outras andam mesmo assim.
+          {fillNodes(
+            t('Move o {b00} e o {b00t} de cada uma para a pasta do job escolhido, na mesma pasta de método. O conteúdo não muda. Cada análise é conferida separadamente: se uma não puder ser movida (ainda no carrossel, nome já existente no destino…), as outras andam mesmo assim.'),
+            { b00: <code>.B00</code>, b00t: <code>.B00~</code> },
+          )}
         </p>
 
         {!result && (
           <label className="mb-3 block text-sm">
-            <span className="mb-1 block text-[var(--color-text-muted)]">Job de destino (pasta)</span>
+            <span className="mb-1 block text-[var(--color-text-muted)]">{t('Job de destino (pasta)')}</span>
             <input
               className={inputClass}
               list="move-batch-jobs"
               value={job}
               onChange={(e) => setJob(e.target.value)}
-              placeholder="escolha um job ou digite um novo"
+              placeholder={t('escolha um job ou digite um novo')}
               autoFocus
             />
             <datalist id="move-batch-jobs">
@@ -123,18 +125,19 @@ export function MoveAnalysesBatchModal({ tokens, jobs, currentJob, onClose, onDo
 
         {result && (
           <p className="mb-3 text-sm text-[var(--color-text)]">
-            Job <strong>{result.job}</strong>: {result.done} movida{result.done === 1 ? '' : 's'}
-            {result.failed > 0 && <>, {result.failed} não movida{result.failed === 1 ? '' : 's'}</>}
-            {result.skipped > 0 && <>, {result.skipped} ignorada{result.skipped === 1 ? '' : 's'}</>}.
+            {fillNodes(t('Job {job}:'), { job: <strong>{result.job}</strong> })}{' '}
+            {result.done === 1 ? t('{n} movida', { n: result.done }) : t('{n} movidas', { n: result.done })}
+            {result.failed > 0 && <>, {result.failed === 1 ? t('{n} não movida', { n: result.failed }) : t('{n} não movidas', { n: result.failed })}</>}
+            {result.skipped > 0 && <>, {result.skipped === 1 ? t('{n} ignorada', { n: result.skipped }) : t('{n} ignoradas', { n: result.skipped })}</>}.
           </p>
         )}
 
         <ul className="mb-3 max-h-[45vh] divide-y divide-[var(--color-border)] overflow-y-auto rounded-lg border border-[var(--color-border)] text-xs">
-          {tokens.map((t) => {
-            const item = shown?.items.find((i) => i.token === t)
+          {tokens.map((tok) => {
+            const item = shown?.items.find((i) => i.token === tok)
             return (
-              <li key={t} className="flex flex-col gap-0.5 px-3 py-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
-                <span className="min-w-0 break-all font-mono text-[var(--color-text)]">{nameOf(t)}</span>
+              <li key={tok} className="flex flex-col gap-0.5 px-3 py-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
+                <span className="min-w-0 break-all font-mono text-[var(--color-text)]">{nameOf(tok)}</span>
                 {item ? (
                   <span className="shrink-0 sm:max-w-[55%] sm:text-right" style={{ color: STATUS_COLOR[item.status] }}>
                     {STATUS_LABEL[item.status]}
@@ -142,7 +145,7 @@ export function MoveAnalysesBatchModal({ tokens, jobs, currentJob, onClose, onDo
                   </span>
                 ) : (
                   <span className="shrink-0 text-[var(--color-text-dim)]">
-                    {target ? 'conferindo…' : t.split('/')[0]}
+                    {target ? t('conferindo…') : tok.split('/')[0]}
                   </span>
                 )}
               </li>
@@ -154,7 +157,7 @@ export function MoveAnalysesBatchModal({ tokens, jobs, currentJob, onClose, onDo
 
         <div className="flex flex-wrap justify-end gap-2">
           <button type="button" className="rounded-lg px-4 py-2 text-sm text-[var(--color-text-muted)]" onClick={close}>
-            {result ? 'Fechar' : 'Cancelar'}
+            {result ? t('Fechar') : t('Cancelar')}
           </button>
           {!result && (
             <button
@@ -164,7 +167,7 @@ export function MoveAnalysesBatchModal({ tokens, jobs, currentJob, onClose, onDo
               className="rounded-lg px-4 py-2 text-sm font-medium text-[var(--color-primary-contrast)]
                          bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] disabled:opacity-50"
             >
-              {submitting ? 'Movendo…' : `Mover ${plannedCount} análise${plannedCount === 1 ? '' : 's'}`}
+              {submitting ? t('Movendo…') : plannedCount === 1 ? t('Mover {n} análise', { n: plannedCount }) : t('Mover {n} análises', { n: plannedCount })}
             </button>
           )}
         </div>

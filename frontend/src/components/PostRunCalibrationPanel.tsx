@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { getLocale, t } from '@horun/design-system'
 import { ApiError } from '../api/client'
 import type { AnalysisSummary, Calibration, CalibrationMode } from '../api/postrun'
 import { postrunApi } from '../api/postrun'
@@ -32,18 +33,18 @@ function emptyPoint(token = ''): PointDraft {
 }
 
 function fmtDate(iso: string | null | undefined): string {
-  return iso ? new Date(iso).toLocaleDateString('pt-BR') : '—'
+  return iso ? new Date(iso).toLocaleDateString(getLocale()) : '—'
 }
 
 /** "17/07/2026" ou "17/07/2026 a 02/08/2026" — quando o padrão foi rodado */
 function runDates(c: Calibration): string {
   const a = fmtDate(c.run_date_min)
   const b = fmtDate(c.run_date_max)
-  return !c.run_date_min ? 'data desconhecida' : a === b ? a : `${a} a ${b}`
+  return !c.run_date_min ? t('data desconhecida') : a === b ? a : t('{a} a {b}', { a, b })
 }
 
 function calName(c: Calibration): string {
-  return c.name || `sem nome (validada em ${fmtDate(c.validated_at)})`
+  return c.name || t('sem nome (validada em {data})', { data: fmtDate(c.validated_at) })
 }
 
 function fmt(n: number | null | undefined, digits = 4): string {
@@ -137,7 +138,7 @@ export function PostRunCalibrationPanel({
     } catch (err) {
       updatePoint(index, {
         loading: false, preview: null,
-        error: err instanceof ApiError ? err.message : 'Erro ao calcular candidato',
+        error: err instanceof ApiError ? err.message : t('Erro ao calcular candidato'),
       })
     }
   }
@@ -191,7 +192,7 @@ export function PostRunCalibrationPanel({
         points.map((p) => ({ token: p.token, standard_id: Number(p.standardId) })),
         { name: newName || suggestedName, notes: newNotes, make_active: makeActive },
       )
-      setMessage(makeActive ? 'Calibração validada e vigente.' : 'Calibração guardada (a vigente não mudou).')
+      setMessage(makeActive ? t('Calibração validada e vigente.') : t('Calibração guardada (a vigente não mudou).'))
       setNewName('')
       setNewNotes('')
       setMakeActive(true)
@@ -202,31 +203,31 @@ export function PostRunCalibrationPanel({
       setHistory(refreshed)
       onCalibrated?.()
     } catch (err) {
-      setMessage(err instanceof ApiError ? err.message : 'Erro ao validar calibração')
+      setMessage(err instanceof ApiError ? err.message : t('Erro ao validar calibração'))
     } finally {
       setBusy(false)
     }
   }
 
   async function rename(c: Calibration) {
-    const name = window.prompt('Nome da calibração', c.name)
+    const name = window.prompt(t('Nome da calibração'), c.name)
     if (name === null) return
     try {
       await postrunApi.updateCalibration(c.id, { name })
       setHistory(await postrunApi.listCalibrations(channel))
     } catch (err) {
-      setMessage(err instanceof ApiError ? err.message : 'Erro ao renomear')
+      setMessage(err instanceof ApiError ? err.message : t('Erro ao renomear'))
     }
   }
 
   async function activate(c: Calibration) {
-    if (!window.confirm(`Tornar "${calName(c)}" a calibração vigente deste canal? Os valores em mg passam a usar ela.`)) return
+    if (!window.confirm(t('Tornar "{nome}" a calibração vigente deste canal? Os valores em mg passam a usar ela.', { nome: calName(c) }))) return
     try {
       await postrunApi.updateCalibration(c.id, { make_active: true })
       setHistory(await postrunApi.listCalibrations(channel))
       onCalibrated?.()
     } catch (err) {
-      setMessage(err instanceof ApiError ? err.message : 'Erro ao trocar a vigente')
+      setMessage(err instanceof ApiError ? err.message : t('Erro ao trocar a vigente'))
     }
   }
 
@@ -234,26 +235,26 @@ export function PostRunCalibrationPanel({
     <div className="rounded-2xl border p-3 border-[var(--color-border)] bg-[var(--color-bg-elevated)] shadow-[var(--shadow-card)]">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="text-sm">
-          <span className="font-semibold">Calibração — {channelLabel}</span>{' '}
+          <span className="font-semibold">{t('Calibração — {canal}', { canal: channelLabel })}</span>{' '}
           {active ? (
             <span className="text-xs text-[var(--color-text-muted)]">
-              vigente: <strong className="text-[var(--color-text)]">{calName(active)}</strong> · K1={fmt(active.k1)}{' '}
-              {active.mode === 'linear' && `K0=${fmt(active.k0)} R²=${active.r2?.toFixed(3)}`} · padrão rodado em {runDates(active)} ·
-              validada em {new Date(active.validated_at).toLocaleDateString('pt-BR')}
+              {t('vigente:')} <strong className="text-[var(--color-text)]">{calName(active)}</strong> · K1={fmt(active.k1)}{' '}
+              {active.mode === 'linear' && `K0=${fmt(active.k0)} R²=${active.r2?.toFixed(3)}`} ·{' '}
+              {t('padrão rodado em {datas} · validada em {data}', { datas: runDates(active), data: new Date(active.validated_at).toLocaleDateString(getLocale()) })}
             </span>
           ) : (
-            <span className="text-xs text-[var(--color-text-muted)]">nenhuma calibração vigente pra este canal</span>
+            <span className="text-xs text-[var(--color-text-muted)]">{t('nenhuma calibração vigente pra este canal')}</span>
           )}
         </div>
         <div className="flex gap-2">
           {history.length > 0 && (
             <button type="button" className={btnClass} onClick={() => setShowHistory((v) => !v)}>
-              {showHistory ? 'Ocultar histórico' : `Histórico (${history.length})`}
+              {showHistory ? t('Ocultar histórico') : t('Histórico ({n})', { n: history.length })}
             </button>
           )}
           {!defaultOpen && (
             <button type="button" className={btnClass} onClick={() => setShowForm((v) => !v)}>
-              {showForm ? 'Cancelar' : 'Nova calibração'}
+              {showForm ? t('Cancelar') : t('Nova calibração')}
             </button>
           )}
         </div>
@@ -264,14 +265,14 @@ export function PostRunCalibrationPanel({
           <table className="w-full text-left text-xs">
             <thead className="text-[var(--color-text-muted)]">
               <tr>
-                <th className="py-1 pr-3">Nome</th>
-                <th className="py-1 pr-3">Padrão rodado em</th>
-                <th className="py-1 pr-3">Validada em</th>
-                <th className="py-1 pr-3">Modo</th>
+                <th className="py-1 pr-3">{t('Nome')}</th>
+                <th className="py-1 pr-3">{t('Padrão rodado em')}</th>
+                <th className="py-1 pr-3">{t('Validada em')}</th>
+                <th className="py-1 pr-3">{t('Modo')}</th>
                 <th className="py-1 pr-3">K0</th>
                 <th className="py-1 pr-3">K1</th>
                 <th className="py-1 pr-3">R²</th>
-                <th className="py-1 pr-3">Padrões usados</th>
+                <th className="py-1 pr-3">{t('Padrões usados')}</th>
                 <th className="py-1 pr-3" />
               </tr>
             </thead>
@@ -284,24 +285,24 @@ export function PostRunCalibrationPanel({
                 >
                   <td className="py-1 pr-3">
                     <span className="font-medium">{calName(c)}</span>{' '}
-                    <button type="button" className="text-[var(--color-primary)] hover:underline" onClick={() => void rename(c)} title="renomear">
+                    <button type="button" className="text-[var(--color-primary)] hover:underline" onClick={() => void rename(c)} title={t('renomear')}>
                       ✎
                     </button>
                     {c.notes && <span className="block text-[10px] text-[var(--color-text-dim)]">{c.notes}</span>}
                   </td>
                   <td className="py-1 pr-3">{runDates(c)}</td>
-                  <td className="py-1 pr-3">{new Date(c.validated_at).toLocaleString('pt-BR')}</td>
-                  <td className="py-1 pr-3">{c.mode === 'gain' ? 'ganho puro' : 'com intercepto'}</td>
+                  <td className="py-1 pr-3">{new Date(c.validated_at).toLocaleString(getLocale())}</td>
+                  <td className="py-1 pr-3">{c.mode === 'gain' ? t('ganho puro') : t('com intercepto')}</td>
                   <td className="py-1 pr-3 font-mono">{fmt(c.k0)}</td>
                   <td className="py-1 pr-3 font-mono">{fmt(c.k1)}</td>
                   <td className="py-1 pr-3">{c.r2 !== null ? c.r2.toFixed(4) : '—'}</td>
                   <td className="py-1 pr-3">{c.source_points.map((sp) => sp.standard_name).join(', ')}</td>
                   <td className="py-1 pr-3 text-right">
                     {c.is_active ? (
-                      <span className="font-medium text-[var(--color-primary)]">vigente</span>
+                      <span className="font-medium text-[var(--color-primary)]">{t('vigente')}</span>
                     ) : (
                       <button type="button" className="text-[var(--color-primary)] hover:underline" onClick={() => void activate(c)}>
-                        tornar vigente
+                        {t('tornar vigente')}
                       </button>
                     )}
                   </td>
@@ -326,7 +327,7 @@ export function PostRunCalibrationPanel({
                   color: mode === m ? 'var(--color-primary-contrast)' : 'var(--color-text-muted)',
                 }}
               >
-                {m === 'gain' ? 'Ganho puro (1 ponto)' : 'Com intercepto (2+ pontos)'}
+                {m === 'gain' ? t('Ganho puro (1 ponto)') : t('Com intercepto (2+ pontos)')}
               </button>
             ))}
           </div>
@@ -334,7 +335,7 @@ export function PostRunCalibrationPanel({
           {stdJobs.length > 0 ? (
             <div className="flex flex-col gap-1">
               <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--color-text-muted)]">
-                <span>Corridas de padrão do job</span>
+                <span>{t('Corridas de padrão do job')}</span>
                 {stdJobs.length > 1 ? (
                   <select className={`${inputClass} w-auto`} value={stdJob} onChange={(e) => setStdJob(e.target.value)}>
                     {stdJobs.map((j) => (
@@ -346,41 +347,41 @@ export function PostRunCalibrationPanel({
                 ) : (
                   <span className="font-medium text-[var(--color-text)]">{stdJob}</span>
                 )}
-                {currentJob && stdJob !== currentJob && <span>+ as do job aberto ({currentJob})</span>}
+                {currentJob && stdJob !== currentJob && <span>{t('+ as do job aberto ({job})', { job: currentJob })}</span>}
               </div>
               {stdJob !== currentJob && <PostRunScanBar status={std.status} onRescan={std.rescan} />}
               {std.error && <span className="text-xs text-[var(--color-danger)]">{std.error}</span>}
             </div>
           ) : (
             <p className="text-xs text-[var(--color-text-muted)]">
-              Nenhum job de padrões (nome começando com STD) encontrado — só as corridas do job aberto aparecem.
+              {t('Nenhum job de padrões (nome começando com STD) encontrado — só as corridas do job aberto aparecem.')}
             </p>
           )}
 
           {points.map((p, i) => (
             <div key={i} className="flex flex-wrap items-end gap-2 rounded-lg border p-2 border-[var(--color-border)]">
               <label className="flex flex-col gap-1 text-xs text-[var(--color-text-muted)]">
-                Análise (corrida do padrão)
+                {t('Análise (corrida do padrão)')}
                 <select
                   className={`${inputClass} min-w-[220px]`}
                   value={p.token}
                   onChange={(e) => handleTokenChange(i, e.target.value)}
                 >
-                  <option value="">— selecione —</option>
+                  <option value="">{t('— selecione —')}</option>
                   {stdJob !== currentJob && std.analyses.length > 0 && (
-                    <optgroup label={`Padrões — job ${stdJob}`}>
+                    <optgroup label={t('Padrões — job {job}', { job: stdJob })}>
                       {std.analyses.map((a) => (
                         <option key={a.token} value={a.token}>
-                          {a.sample} ({a.filename}{a.date ? ` · ${new Date(a.date).toLocaleDateString('pt-BR')}` : ''})
+                          {a.sample} ({a.filename}{a.date ? ` · ${new Date(a.date).toLocaleDateString(getLocale())}` : ''})
                         </option>
                       ))}
                     </optgroup>
                   )}
                   {analyses.length > 0 && (
-                    <optgroup label={currentJob ? `Job aberto — ${currentJob}` : 'Job aberto'}>
+                    <optgroup label={currentJob ? t('Job aberto — {job}', { job: currentJob }) : t('Job aberto')}>
                       {analyses.map((a) => (
                         <option key={a.token} value={a.token}>
-                          {a.sample} ({a.filename}{a.date ? ` · ${new Date(a.date).toLocaleDateString('pt-BR')}` : ''})
+                          {a.sample} ({a.filename}{a.date ? ` · ${new Date(a.date).toLocaleDateString(getLocale())}` : ''})
                         </option>
                       ))}
                     </optgroup>
@@ -388,13 +389,13 @@ export function PostRunCalibrationPanel({
                 </select>
               </label>
               <label className="flex flex-col gap-1 text-xs text-[var(--color-text-muted)]">
-                Padrão certificado
+                {t('Padrão certificado')}
                 <select
                   className={inputClass}
                   value={p.standardId}
                   onChange={(e) => handleStandardChange(i, Number(e.target.value))}
                 >
-                  <option value="">— selecione —</option>
+                  <option value="">{t('— selecione —')}</option>
                   {standards.map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.name}
@@ -403,22 +404,19 @@ export function PostRunCalibrationPanel({
                 </select>
               </label>
               <div className="text-xs text-[var(--color-text-muted)]">
-                {p.loading && 'calculando…'}
+                {p.loading && t('calculando…')}
                 {p.error && <span className="text-[var(--color-danger)]">{p.error}</span>}
                 {p.preview && (
                   <div className="flex flex-col gap-0.5">
                     <span>
-                      janela do cursor [{p.preview.startIdx}, {p.preview.endIdx}] · área{' '}
-                      {p.preview.area.toFixed(1)} · massa {p.preview.massMg.toFixed(3)} mg
+                      {t('janela do cursor [{ini}, {fim}] · área {area} · massa {massa} mg', { ini: p.preview.startIdx, fim: p.preview.endIdx, area: p.preview.area.toFixed(1), massa: p.preview.massMg.toFixed(3) })}
                     </span>
                     <span>
-                      S2 conhecido ({p.preview.referenceSource}) → {p.preview.knownMg.toFixed(4)} mg · K1{' '}
-                      {fmt(p.preview.suggestedK1)}
+                      {t('S2 conhecido ({fonte}) → {mg} mg · K1 {k1}', { fonte: p.preview.referenceSource, mg: p.preview.knownMg.toFixed(4), k1: fmt(p.preview.suggestedK1) })}
                     </span>
                     {p.preview.tmaxCertified !== null && (
                       <span>
-                        Tmax certificado {p.preview.tmaxCertified.toFixed(0)} °C · medido no pico{' '}
-                        {p.preview.tmaxMeasured !== null ? `${p.preview.tmaxMeasured.toFixed(0)} °C` : '—'}
+                        {t('Tmax certificado {cert} °C · medido no pico {med}', { cert: p.preview.tmaxCertified.toFixed(0), med: p.preview.tmaxMeasured !== null ? `${p.preview.tmaxMeasured.toFixed(0)} °C` : '—' })}
                         {p.preview.tmaxMeasured !== null && (
                           <span
                             style={{
@@ -439,7 +437,7 @@ export function PostRunCalibrationPanel({
               </div>
               {points.length > 1 && (
                 <button type="button" className={btnClass} onClick={() => removePoint(i)}>
-                  Remover
+                  {t('Remover')}
                 </button>
               )}
             </div>
@@ -448,11 +446,11 @@ export function PostRunCalibrationPanel({
           {mode === 'linear' && (
             <div className="flex items-center gap-2">
               <button type="button" className={btnClass} onClick={addPoint}>
-                + adicionar ponto
+                {t('+ adicionar ponto')}
               </button>
               {linearPreview && (
                 <span className="text-xs text-[var(--color-text-muted)]">
-                  prévia: K0={fmt(linearPreview.k0)} K1={fmt(linearPreview.k1)} R²={linearPreview.r2.toFixed(4)}
+                  {t('prévia:')} K0={fmt(linearPreview.k0)} K1={fmt(linearPreview.k1)} R²={linearPreview.r2.toFixed(4)}
                 </span>
               )}
             </div>
@@ -460,26 +458,26 @@ export function PostRunCalibrationPanel({
 
           <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
             <label className="flex flex-col gap-1 text-xs text-[var(--color-text-muted)]">
-              Nome da calibração
+              {t('Nome da calibração')}
               <input
                 className={inputClass}
                 value={newName}
-                placeholder={suggestedName || 'ex.: IFP160000 — agosto/2026'}
+                placeholder={suggestedName || t('ex.: IFP160000 — agosto/2026')}
                 onChange={(e) => setNewName(e.target.value)}
               />
             </label>
             <label className="flex flex-col gap-1 text-xs text-[var(--color-text-muted)] md:col-span-2">
-              Observação (opcional)
+              {t('Observação (opcional)')}
               <input className={inputClass} value={newNotes} onChange={(e) => setNewNotes(e.target.value)} />
             </label>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <label className="flex items-center gap-2 text-xs">
               <input type="checkbox" checked={makeActive} onChange={(e) => setMakeActive(e.target.checked)} />
-              tornar esta a calibração vigente (desmarque para só guardar, ex.: um padrão antigo)
+              {t('tornar esta a calibração vigente (desmarque para só guardar, ex.: um padrão antigo)')}
             </label>
             <button type="button" className={btnClass} onClick={() => void submit()} disabled={busy || !canSubmit}>
-              Aceitar calibração
+              {t('Aceitar calibração')}
             </button>
           </div>
         </div>

@@ -6,6 +6,8 @@
  * Arial/Helvetica.
  */
 
+import { t } from '@horun/design-system'
+
 export type FigureFormat = 'svg' | 'png-col' | 'png-page'
 
 export const JAAP_WIDTH_PX: Record<Exclude<FigureFormat, 'svg'>, number> = { 'png-col': 1063, 'png-page': 2244 }
@@ -131,19 +133,19 @@ export async function exportFigure(svg: SVGSVGElement, name: string, format: Fig
   try {
     await new Promise<void>((resolve, reject) => {
       img.onload = () => resolve()
-      img.onerror = () => reject(new Error('não deu para desenhar a figura'))
+      img.onerror = () => reject(new Error(t('não deu para desenhar a figura')))
       img.src = url
     })
     const canvas = document.createElement('canvas')
     canvas.width = targetW
     canvas.height = Math.round(height * scale)
     const ctx = canvas.getContext('2d')
-    if (!ctx) throw new Error('sem canvas')
+    if (!ctx) throw new Error(t('sem canvas'))
     ctx.fillStyle = '#ffffff'
     ctx.fillRect(0, 0, canvas.width, canvas.height)
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
     const blob = await new Promise<Blob>((resolve, reject) =>
-      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('falha ao gerar o PNG'))), 'image/png'),
+      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error(t('falha ao gerar o PNG')))), 'image/png'),
     )
     const png = withDpi(new Uint8Array(await blob.arrayBuffer()))
     download(new Blob([png], { type: 'image/png' }), `${base}_${targetW}px_300dpi.png`)

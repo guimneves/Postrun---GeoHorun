@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { t } from '@horun/design-system'
 import { ApiError } from '../api/client'
 import {
   METHOD_LABEL,
@@ -21,6 +22,9 @@ import { inputInlineClass as inputClass, btnPrimaryClass, cardClass } from '../u
 // passos — cada um um botão, sobre as análises abertas (com a região de
 // cada uma, definida na aba Análises, e a composição dela). Gaussiana e
 // molde ficam salvos lado a lado: trocar o método não apaga o outro.
+
+// rótulo de cada passo na mensagem de erro (o valor em português é comparado em `busy`)
+const STEP_LABEL: Record<string, string> = { referências: t('referências'), ajuste: t('ajuste'), curvas: t('curvas') }
 
 function short(name: string): string {
   return name.replace(/\.[A-Za-z]00$/i, '')
@@ -52,15 +56,17 @@ function ItemsTable({ items, names }: { items: WorkflowItem[]; names: Record<str
   return (
     <div className="mt-2 text-xs">
       <p className="mb-1 text-[var(--color-text-muted)]">
-        {items.length - bad.length} de {items.length} ajustada(s) e salva(s){bad.length ? ` · ${bad.length} com problema` : ''}.
+        {bad.length
+          ? t('{ok} de {n} ajustada(s) e salva(s) · {bad} com problema.', { ok: items.length - bad.length, n: items.length, bad: bad.length })
+          : t('{ok} de {n} ajustada(s) e salva(s).', { ok: items.length - bad.length, n: items.length })}
       </p>
       <div className="max-h-64 overflow-auto">
         <table className="w-full text-left">
           <thead className="text-[var(--color-text-muted)]">
             <tr>
-              <th className="py-1 pr-3">Análise</th>
+              <th className="py-1 pr-3">{t('Análise')}</th>
               <th className="py-1 pr-3">R²</th>
-              <th className="py-1">Avisos / erro</th>
+              <th className="py-1">{t('Avisos / erro')}</th>
             </tr>
           </thead>
           <tbody>
@@ -132,7 +138,7 @@ export function PostRunDeconvTab({
         setStatus(s)
         setStatusKey(key)
       })
-      .catch((err) => setLoadError(err instanceof ApiError ? err.message : 'Erro ao ler as análises abertas'))
+      .catch((err) => setLoadError(err instanceof ApiError ? err.message : t('Erro ao ler as análises abertas')))
       .finally(() => setLoading(false))
   }, [openTokens])
   useEffect(load, [load])
@@ -188,7 +194,7 @@ export function PostRunDeconvTab({
     try {
       await fn()
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : `Erro em: ${label}`)
+      setError(err instanceof ApiError ? err.message : t('Erro em: {etapa}', { etapa: STEP_LABEL[label] ?? label }))
     } finally {
       setBusy(null)
       load()
@@ -219,10 +225,10 @@ export function PostRunDeconvTab({
   if (openTokens.length === 0)
     return (
       <div className={`${cardClass} text-sm text-[var(--color-text-muted)]`}>
-        Abra na aba <strong>Análises</strong> as corridas que entram (os puros de cada material e as misturas), com a região
-        (janela) de cada uma salva. Depois volte aqui.{' '}
+        {t('Abra na aba')} <strong>{t('Análises')}</strong>{' '}
+        {t('as corridas que entram (os puros de cada material e as misturas), com a região (janela) de cada uma salva. Depois volte aqui.')}{' '}
         <button type="button" className="text-[var(--color-primary)] hover:underline" onClick={onGoToAnalyses}>
-          ir para Análises →
+          {t('ir para Análises →')}
         </button>
       </div>
     )
@@ -233,108 +239,110 @@ export function PostRunDeconvTab({
       <section className={cardClass}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-semibold">
-            Análises abertas ({openTokens.length})
+            {t('Análises abertas ({n})', { n: openTokens.length })}
             {!current && (
               <span className="ml-2 text-xs font-normal text-[var(--color-text-muted)]">
-                {loading ? `lendo as ${openTokens.length} análises…` : loadError ? '' : 'aguardando a leitura…'}
+                {loading ? t('lendo as {n} análises…', { n: openTokens.length }) : loadError ? '' : t('aguardando a leitura…')}
               </span>
             )}
           </h2>
           <span className="flex gap-3 text-xs">
             <button type="button" className="text-[var(--color-primary)] hover:underline" onClick={() => setShowRuns((v) => !v)}>
-              {showRuns ? 'esconder a lista' : 'ver a lista'}
+              {showRuns ? t('esconder a lista') : t('ver a lista')}
             </button>
             <button type="button" className="text-[var(--color-primary)] hover:underline" onClick={load} disabled={loading}>
-              {loading ? 'lendo…' : 'atualizar'}
+              {loading ? t('lendo…') : t('atualizar')}
             </button>
           </span>
         </div>
         {loadError && (
           <p className="mt-2 text-xs text-[var(--color-danger)]">
-            Não foi possível ler as análises abertas: {loadError}{' '}
+            {t('Não foi possível ler as análises abertas: {erro}', { erro: loadError })}{' '}
             <button type="button" className="underline" onClick={load}>
-              tentar de novo
+              {t('tentar de novo')}
             </button>
           </p>
         )}
         <div className="mt-2 flex flex-wrap gap-2 text-xs">
           {Array.from(pureByMat.entries()).map(([m, n]) => (
             <span key={m} className="rounded-full border px-2 py-0.5 border-[var(--color-border)]">
-              puro <strong>{m}</strong> · {n}
+              {t('puro')} <strong>{m}</strong> · {n}
             </span>
           ))}
-          <span className="rounded-full border px-2 py-0.5 border-[var(--color-border)]">misturas · {mixtures.length}</span>
+          <span className="rounded-full border px-2 py-0.5 border-[var(--color-border)]">{t('misturas · {n}', { n: mixtures.length })}</span>
           {noRatio.length > 0 && (
             <button
               type="button"
               className="rounded-full border px-2 py-0.5 text-[#b26a00] border-[#b26a00]"
-              title="sabe-se o que tem, não a proporção: os picos são separados e a massa de cada um sai da curva, sem recuperação"
+              title={t('sabe-se o que tem, não a proporção: os picos são separados e a massa de cada um sai da curva, sem recuperação')}
               onClick={() => setShowRuns(true)}
             >
-              misturas sem proporção · {noRatio.length}
+              {t('misturas sem proporção · {n}', { n: noRatio.length })}
             </button>
           )}
           {failed.length > 0 && (
             <span className="rounded-full border px-2 py-0.5" style={{ borderColor: 'var(--color-danger)', color: 'var(--color-danger)' }}
               title={failed.map((r) => `${short(r.filename)}: ${r.error}`).join('\n')}>
-              com erro de leitura · {failed.length} (veja a lista)
+              {t('com erro de leitura · {n} (veja a lista)', { n: failed.length })}
             </span>
           )}
           {unknown.length > 0 && (
             <button
               type="button"
               className="rounded-full border border-dashed px-2 py-0.5 border-[var(--color-border)] text-[var(--color-text-muted)]"
-              title="nenhum material conhecido no nome: ficam fora das referências, ajustes e curvas. Se alguma for de um material, clique na composição dela na lista e informe."
+              title={t('nenhum material conhecido no nome: ficam fora das referências, ajustes e curvas. Se alguma for de um material, clique na composição dela na lista e informe.')}
               onClick={() => setShowRuns(true)}
             >
-              sem composição · {unknown.length} — ficam de fora (brancos, rochas…); para incluir, clique na composição
+              {t('sem composição · {n} — ficam de fora (brancos, rochas…); para incluir, clique na composição', { n: unknown.length })}
             </button>
           )}
           {noRegion.length > 0 && (
             <span className="rounded-full border px-2 py-0.5" style={{ borderColor: 'var(--color-danger)', color: 'var(--color-danger)' }}>
-              sem região salva · {noRegion.length}{' '}
+              {t('sem região salva · {n}', { n: noRegion.length })}{' '}
               <button type="button" className="underline" onClick={onGoToAnalyses}>
-                definir
+                {t('definir')}
               </button>
             </span>
           )}
           {cycles.size > 1 && (
             <span className="rounded-full border px-2 py-0.5 text-[#b26a00] border-[#b26a00]">
-              {cycles.size} ciclos diferentes — referências e curvas valem por ciclo
+              {t('{n} ciclos diferentes — referências e curvas valem por ciclo', { n: cycles.size })}
             </span>
           )}
         </div>
         <details className="mt-2 text-xs text-[var(--color-text-muted)]">
-          <summary className="cursor-pointer">Como o Horun lê a composição (e como corrigir)</summary>
+          <summary className="cursor-pointer">{t('Como o Horun lê a composição (e como corrigir)')}</summary>
           <div className="mt-1 flex flex-col gap-1 pl-3">
             <p>
-              A composição de cada corrida diz <strong>quais materiais procurar</strong> e <strong>quanto se esperava</strong> de
-              cada um. Ela vem do nome do arquivo — ou do que você informar, que sempre vale mais.
+              {t('A composição de cada corrida diz')} <strong>{t('quais materiais procurar')}</strong> {t('e')}{' '}
+              <strong>{t('quanto se esperava')}</strong>{' '}
+              {t('de cada um. Ela vem do nome do arquivo — ou do que você informar, que sempre vale mais.')}
             </p>
             <ul className="list-disc pl-4">
               <li>
-                <strong>Com a proporção no nome</strong> — <code>PEAD_PP_PS_50-25-25_1</code>: PEAD 50 %, PP 25 %, PS 25 %. Os
-                nomes antes dos números são os componentes, quaisquer que sejam.
+                <strong>{t('Com a proporção no nome')}</strong> — <code>PEAD_PP_PS_50-25-25_1</code>:{' '}
+                {t('PEAD 50 %, PP 25 %, PS 25 %. Os nomes antes dos números são os componentes, quaisquer que sejam.')}
               </li>
               <li>
-                <strong>Sem a proporção</strong> — <code>PP_PS_1</code> ou <code>PP+PS_1</code>: PP e PS, proporção não
-                informada. Os picos são separados e a massa de cada um sai da curva, mas a recuperação precisa da proporção.
+                <strong>{t('Sem a proporção')}</strong> — <code>PP_PS_1</code> {t('ou')} <code>PP+PS_1</code>:{' '}
+                {t('PP e PS, proporção não informada. Os picos são separados e a massa de cada um sai da curva, mas a recuperação precisa da proporção.')}
               </li>
               <li>
-                <strong>Puro</strong> — <code>PS_1</code>, <code>PEAD_040_2</code> (040 = 4,0 mg nominais). Só vale um nome
-                que seja um <strong>material conhecido</strong>: os polímeros comuns (PE, PEAD, PEBD, PP, PS, PET, PVC, PA, PC,
-                PMMA, PLA, ABS…) e todo material que o laboratório já informou. Pedaços que não são material ("rep", "A") são
-                ignorados.
+                <strong>{t('Puro')}</strong> — <code>PS_1</code>, <code>PEAD_040_2</code>{' '}
+                {t('(040 = 4,0 mg nominais). Só vale um nome que seja um')} <strong>{t('material conhecido')}</strong>
+                {t(': os polímeros comuns (PE, PEAD, PEBD, PP, PS, PET, PVC, PA, PC, PMMA, PLA, ABS…) e todo material que o laboratório já informou. Pedaços que não são material ("rep", "A") são ignorados.')}
               </li>
               <li>
-                <strong>Não identificada</strong> — nenhum material conhecido no nome (rocha, padrão, branco…). Para usar aqui,
-                clique em <em>composição?</em> e informe.
+                <strong>{t('Não identificada')}</strong> —{' '}
+                {t('nenhum material conhecido no nome (rocha, padrão, branco…). Para usar aqui, clique em')}{' '}
+                <em>{t('composição?')}</em> {t('e informe.')}
               </li>
             </ul>
             <p>
-              Para informar ou corrigir: clique na composição da corrida (aqui na lista ou na aba Análises) e escreva{' '}
-              <code>PS</code> (puro), <code>PP 50, PS 50</code> (com a proporção) ou <code>PP, PS</code> (sem a proporção).
-              Um material novo informado uma vez passa a ser reconhecido no nome das próximas corridas.
+              {t('Para informar ou corrigir: clique na composição da corrida (aqui na lista ou na aba Análises) e escreva')}{' '}
+              <code>PS</code> {t('(puro),')} <code>PP 50, PS 50</code> {t('(com a proporção) ou')} <code>PP, PS</code>{' '}
+              {t('(sem a proporção).')}{' '}
+              {t('Um material novo informado uma vez passa a ser reconhecido no nome das próximas corridas.')}
             </p>
           </div>
         </details>
@@ -343,12 +351,12 @@ export function PostRunDeconvTab({
             <table className="w-full text-left">
               <thead className="text-[var(--color-text-muted)]">
                 <tr>
-                  <th className="py-1 pr-3">Análise</th>
-                  <th className="py-1 pr-3">Composição</th>
-                  <th className="py-1 pr-3">Massa</th>
-                  <th className="py-1 pr-3">Região</th>
-                  <th className="py-1 pr-3">Gaussiana (R²)</th>
-                  <th className="py-1">Molde (R²)</th>
+                  <th className="py-1 pr-3">{t('Análise')}</th>
+                  <th className="py-1 pr-3">{t('Composição')}</th>
+                  <th className="py-1 pr-3">{t('Massa')}</th>
+                  <th className="py-1 pr-3">{t('Região')}</th>
+                  <th className="py-1 pr-3">{t('Gaussiana (R²)')}</th>
+                  <th className="py-1">{t('Molde (R²)')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -383,35 +391,37 @@ export function PostRunDeconvTab({
       </section>
 
       {/* passo 1 */}
-      <Step n={1} title="Referências dos materiais puros (gaussiana e molde)" done={refsDone}>
+      <Step n={1} title={t('Referências dos materiais puros (gaussiana e molde)')} done={refsDone}>
         <p className="mb-2 text-xs text-[var(--color-text-muted)]">
-          A referência de cada material é criada — ou refeita, se já existir — com as corridas puras dele. Ela guarda{' '}
-          <strong>duas descrições do mesmo pico</strong>, feitas juntas e das mesmas corridas; misturas não entram aqui.
+          {t('A referência de cada material é criada — ou refeita, se já existir — com as corridas puras dele. Ela guarda')}{' '}
+          <strong>{t('duas descrições do mesmo pico')}</strong>
+          {t(', feitas juntas e das mesmas corridas; misturas não entram aqui.')}
         </p>
         <div className="mb-2 grid grid-cols-1 gap-2 text-xs md:grid-cols-2">
           <div className="rounded-lg border p-2 border-[var(--color-border)]">
-            <strong>Gaussiana de referência</strong> — cada corrida pura é ajustada com 1 gaussiana assimétrica; a referência
-            guarda o centro (°C) e as larguras (esquerda e direita) médios. É o que o método{' '}
-            <strong>Gaussiana guiada</strong> usa.
+            <strong>{t('Gaussiana de referência')}</strong> —{' '}
+            {t('cada corrida pura é ajustada com 1 gaussiana assimétrica; a referência guarda o centro (°C) e as larguras (esquerda e direita) médios. É o que o método')}{' '}
+            <strong>{t('Gaussiana guiada')}</strong> {t('usa.')}
           </div>
           <div className="rounded-lg border p-2 border-[var(--color-border)]">
-            <strong>Molde</strong> — o sinal real de cada corrida pura, dividido pela própria área e alinhado pelo máximo; o
-            molde é a média. Tem a forma verdadeira do pico (caudas incluídas). É o que o método <strong>Molde</strong> usa.
+            <strong>{t('Molde')}</strong> —{' '}
+            {t('o sinal real de cada corrida pura, dividido pela própria área e alinhado pelo máximo; o molde é a média. Tem a forma verdadeira do pico (caudas incluídas). É o que o método')}{' '}
+            <strong>{t('Molde')}</strong> {t('usa.')}
           </div>
         </div>
         <button type="button" className={btnPrimaryClass} onClick={() => void stepRefs()} disabled={!!busy || pure.length === 0}>
-          {busy === 'referências' ? 'criando…' : `Criar / refazer referências (${pure.length} corrida(s) pura(s))`}
+          {busy === 'referências' ? t('criando…') : t('Criar / refazer referências ({n} corrida(s) pura(s))', { n: pure.length })}
         </button>
         {pure.length === 0 && runs.length > 0 && (
           <div className="mt-2 text-xs text-[var(--color-text-muted)]">
-            Nenhuma corrida pura aberta — este passo só <strong>cria</strong> referências a partir dos puros. As já salvas
-            continuam valendo para as misturas abertas:
+            {t('Nenhuma corrida pura aberta — este passo só')} <strong>{t('cria')}</strong>{' '}
+            {t('referências a partir dos puros. As já salvas continuam valendo para as misturas abertas:')}
             <ul className="mt-1 list-none">
               {needed.map((n) => (
                 <li key={`${n.material}|${n.cycle_key}`} style={{ color: refOf(n) ? undefined : 'var(--color-danger)' }}>
                   {refOf(n) ? '✓' : '✗'} <strong>{n.material}</strong>
                   {cycles.size > 1 ? ` (${n.cycle_label})` : ''} —{' '}
-                  {refOf(n) ? 'referência com molde salva' : 'sem referência neste ciclo: abra os puros dele e crie aqui'}
+                  {refOf(n) ? t('referência com molde salva') : t('sem referência neste ciclo: abra os puros dele e crie aqui')}
                 </li>
               ))}
             </ul>
@@ -422,7 +432,7 @@ export function PostRunDeconvTab({
             {refResult.references.map((r) => (
               <p key={`${r.material}${r.cycle_label}`} style={{ color: r.ok ? undefined : 'var(--color-danger)' }}>
                 {r.ok ? '✓' : '✗'} <strong>{r.material}</strong> — {r.ok
-                  ? `${r.updated ? 'refeita' : 'criada'} com ${r.reference?.n_runs} corrida(s)${r.n_excluded ? ` (${r.n_excluded} tirada(s) por você continuam fora)` : ''}`
+                  ? `${r.updated ? t('refeita com {n} corrida(s)', { n: r.reference?.n_runs ?? '' }) : t('criada com {n} corrida(s)', { n: r.reference?.n_runs ?? '' })}${r.n_excluded ? ` ${t('({n} tirada(s) por você continuam fora)', { n: r.n_excluded })}` : ''}`
                   : r.error}
               </p>
             ))}
@@ -431,7 +441,7 @@ export function PostRunDeconvTab({
         )}
         <details className="mt-3" open={refsDone}>
           <summary className="cursor-pointer text-sm text-[var(--color-text-muted)]">
-            Ver a gaussiana e o molde de cada referência, a dilatação natural, as curvas de calibração e tirar corridas
+            {t('Ver a gaussiana e o molde de cada referência, a dilatação natural, as curvas de calibração e tirar corridas')}
           </summary>
           <div className="mt-3">
             <PostRunReferencesTab
@@ -456,8 +466,8 @@ export function PostRunDeconvTab({
       {/* método */}
       <section className={cardClass}>
         <div className="flex flex-wrap items-center gap-3">
-          <h2 className="font-semibold">Método</h2>
-          <div className="flex gap-1 rounded-full border p-0.5 text-sm border-[var(--color-border)]" role="tablist" aria-label="método">
+          <h2 className="font-semibold">{t('Método')}</h2>
+          <div className="flex gap-1 rounded-full border p-0.5 text-sm border-[var(--color-border)]" role="tablist" aria-label={t('método')}>
             {(['molde', 'gauss'] as const).map((m) => (
               <button
                 key={m}
@@ -475,69 +485,69 @@ export function PostRunDeconvTab({
                   color: method === m ? 'var(--color-primary-contrast)' : 'var(--color-text-muted)',
                 }}
               >
-                {m === 'molde' ? 'Molde (recomendado)' : 'Gaussiana guiada'}
+                {m === 'molde' ? t('Molde (recomendado)') : t('Gaussiana guiada')}
               </button>
             ))}
           </div>
           <label className="flex items-center gap-1 text-xs text-[var(--color-text-muted)]">
-            centro ± °C
+            {t('centro ± °C')}
             <input type="number" min={0} className={`${inputClass} w-16`} value={tolC} onChange={(e) => setTolC(Number(e.target.value) || 0)} />
           </label>
           <label className="flex items-center gap-1 text-xs text-[var(--color-text-muted)]">
-            {method === 'molde' ? 'dilatação ± %' : 'largura ± %'}
+            {method === 'molde' ? t('dilatação ± %') : t('largura ± %')}
             <input type="number" min={0} className={`${inputClass} w-16`} value={tolW} onChange={(e) => setTolW(Number(e.target.value) || 0)} />
           </label>
         </div>
         <p className="mt-2 text-xs text-[var(--color-text-muted)]">
-          <strong>Usa da referência: {method === 'molde' ? 'o molde' : 'a gaussiana de referência'}.</strong>{' '}
+          <strong>{method === 'molde' ? t('Usa da referência: o molde.') : t('Usa da referência: a gaussiana de referência.')}</strong>{' '}
           {method === 'molde'
-            ? 'Cada material entra com o seu molde (a forma real do puro); o ajuste acha a área e, dentro dos limites, um pequeno deslocamento e a dilatação. A "dilatação natural" dos moldes (passo 1) mostra quanto os puros variam entre si; numa mistura o pico pode alargar mais (interação) — se aparecer "no limite da tolerância", aumente o limite e ajuste de novo.'
-            : 'Cada material entra como uma gaussiana assimétrica com centro e larguras presos perto dos da gaussiana de referência (dentro dos limites); os puros, com 1 gaussiana livre.'}{' '}
-          Os passos 2 a 4 usam este método; o outro continua salvo — dá para comparar trocando aqui.
+            ? t('Cada material entra com o seu molde (a forma real do puro); o ajuste acha a área e, dentro dos limites, um pequeno deslocamento e a dilatação. A "dilatação natural" dos moldes (passo 1) mostra quanto os puros variam entre si; numa mistura o pico pode alargar mais (interação) — se aparecer "no limite da tolerância", aumente o limite e ajuste de novo.')
+            : t('Cada material entra como uma gaussiana assimétrica com centro e larguras presos perto dos da gaussiana de referência (dentro dos limites); os puros, com 1 gaussiana livre.')}{' '}
+          {t('Os passos 2 a 4 usam este método; o outro continua salvo — dá para comparar trocando aqui.')}
         </p>
       </section>
 
       {/* passo 2 */}
-      <Step n={2} title={`Ajustar puros e misturas — ${METHOD_LABEL[method]}`} done={withComp.length > 0 && fittedN === withComp.length}>
+      <Step n={2} title={t('Ajustar puros e misturas — {metodo}', { metodo: METHOD_LABEL[method] })} done={withComp.length > 0 && fittedN === withComp.length}>
         <p className="mb-2 text-xs text-[var(--color-text-muted)]">
-          Ajusta e salva todas as análises abertas com composição e região: as misturas com as referências de todos os
-          componentes; os puros também (a curva de calibração precisa da área medida do mesmo jeito).{' '}
-          {fittedN}/{withComp.length} já têm ajuste por {method === 'molde' ? 'molde' : 'gaussiana'} salvo.
+          {t('Ajusta e salva todas as análises abertas com composição e região: as misturas com as referências de todos os componentes; os puros também (a curva de calibração precisa da área medida do mesmo jeito).')}{' '}
+          {method === 'molde'
+            ? t('{f}/{n} já têm ajuste por molde salvo.', { f: fittedN, n: withComp.length })
+            : t('{f}/{n} já têm ajuste por gaussiana salvo.', { f: fittedN, n: withComp.length })}
         </p>
         <button type="button" className={btnPrimaryClass} onClick={() => void stepFit()} disabled={!!busy || withComp.length === 0}>
-          {busy === 'ajuste' ? 'ajustando…' : `Ajustar e salvar (${withComp.length})`}
+          {busy === 'ajuste' ? t('ajustando…') : t('Ajustar e salvar ({n})', { n: withComp.length })}
         </button>
         <ItemsTable items={fitResult[method] ?? []} names={names} />
         <p className="mt-2 text-xs text-[var(--color-text-muted)]">
-          Para ver a curva e os resíduos de uma corrida, ou ajustar uma à mão: aba Análises → 2 · Deconvolução.
+          {t('Para ver a curva e os resíduos de uma corrida, ou ajustar uma à mão: aba Análises → 2 · Deconvolução.')}
         </p>
       </Step>
 
       {/* passo 3 */}
-      <Step n={3} title={`Curvas de calibração — ${METHOD_LABEL[method]}`} done={curvesDone}>
+      <Step n={3} title={t('Curvas de calibração — {metodo}', { metodo: METHOD_LABEL[method] })} done={curvesDone}>
         <p className="mb-2 text-xs text-[var(--color-text-muted)]">
-          Uma curva por material: massa do componente × área do pico, com as corridas puras dele (ajuste do passo 2). Criada
-          ou atualizada com o nome "material · método (automática)"; dá para refinar (tirar pontos, mudar o modelo) na aba Curvas.
+          {t('Uma curva por material: massa do componente × área do pico, com as corridas puras dele (ajuste do passo 2). Criada ou atualizada com o nome "material · método (automática)"; dá para refinar (tirar pontos, mudar o modelo) na aba Curvas.')}
         </p>
         <div className="flex flex-wrap items-center gap-2">
           <label className="flex items-center gap-1 text-xs text-[var(--color-text-muted)]">
-            modelo
+            {t('modelo')}
             <select className={inputClass} value={model} onChange={(e) => setModel(e.target.value)}>
-              <option value="linear">reta (a + b·m)</option>
-              <option value="origin">reta pela origem</option>
-              <option value="quadratic">quadrática</option>
+              <option value="linear">{t('reta (a + b·m)')}</option>
+              <option value="origin">{t('reta pela origem')}</option>
+              <option value="quadratic">{t('quadrática')}</option>
             </select>
           </label>
           <label className="flex items-center gap-1 text-xs text-[var(--color-text-muted)]">
-            peso
+            {t('peso')}
             <select className={inputClass} value={weighting} onChange={(e) => setWeighting(e.target.value)}>
-              <option value="1/x2">1/m² (recomendado)</option>
+              <option value="1/x2">{t('1/m² (recomendado)')}</option>
               <option value="1/x">1/m</option>
-              <option value="none">nenhum</option>
+              <option value="none">{t('nenhum')}</option>
             </select>
           </label>
           <button type="button" className={btnPrimaryClass} onClick={() => void stepCurves()} disabled={!!busy || pure.length === 0}>
-            {busy === 'curvas' ? 'criando…' : 'Criar / atualizar curvas'}
+            {busy === 'curvas' ? t('criando…') : t('Criar / atualizar curvas')}
           </button>
         </div>
         {(curveResult[method] ?? []).length > 0 && (
@@ -546,7 +556,9 @@ export function PostRunDeconvTab({
               <p key={`${c.material}${c.cycle_label}`} style={{ color: c.ok ? undefined : 'var(--color-danger)' }}>
                 {c.ok ? '✓' : '✗'} <strong>{c.material}</strong> —{' '}
                 {c.ok && c.curve
-                  ? `${c.updated ? 'atualizada' : 'criada'}: ${c.curve.equation} · R² ${c.curve.r2?.toFixed(4) ?? '—'} · ${c.curve.n_points} ponto(s)`
+                  ? c.updated
+                    ? t('atualizada: {eq} · R² {r2} · {n} ponto(s)', { eq: c.curve.equation, r2: c.curve.r2?.toFixed(4) ?? '—', n: c.curve.n_points })
+                    : t('criada: {eq} · R² {r2} · {n} ponto(s)', { eq: c.curve.equation, r2: c.curve.r2?.toFixed(4) ?? '—', n: c.curve.n_points })
                   : c.error}
               </p>
             ))}
@@ -554,8 +566,8 @@ export function PostRunDeconvTab({
         )}
         {pure.length === 0 && runs.length > 0 && (
           <div className="mt-2 text-xs text-[var(--color-text-muted)]">
-            Nenhuma corrida pura aberta — este passo só <strong>cria</strong> curvas a partir dos puros (por isso o botão fica
-            desligado). Para quantificar as misturas abertas não precisa: o passo 4 usa as curvas já salvas.
+            {t('Nenhuma corrida pura aberta — este passo só')} <strong>{t('cria')}</strong>{' '}
+            {t('curvas a partir dos puros (por isso o botão fica desligado). Para quantificar as misturas abertas não precisa: o passo 4 usa as curvas já salvas.')}
             <ul className="mt-1 list-none">
               {needed.map((n) => {
                 const c = curveOf(n)
@@ -564,8 +576,10 @@ export function PostRunDeconvTab({
                     {c ? '✓' : '✗'} <strong>{n.material}</strong>
                     {cycles.size > 1 ? ` (${n.cycle_label})` : ''} —{' '}
                     {c
-                      ? `${c.name} (R² ${c.r2?.toFixed(4) ?? '—'}) será usada`
-                      : `sem curva por ${method === 'molde' ? 'molde' : 'gaussiana'} neste ciclo: abra os puros de ${n.material} e crie aqui`}
+                      ? t('{nome} (R² {r2}) será usada', { nome: c.name, r2: c.r2?.toFixed(4) ?? '—' })
+                      : method === 'molde'
+                        ? t('sem curva por molde neste ciclo: abra os puros de {material} e crie aqui', { material: n.material })
+                        : t('sem curva por gaussiana neste ciclo: abra os puros de {material} e crie aqui', { material: n.material })}
                   </li>
                 )
               })}
@@ -574,7 +588,7 @@ export function PostRunDeconvTab({
         )}
         {pure.length > 0 && !(curveResult[method] ?? []).length && (status?.curves ?? []).some((c) => c.method === method && cycles.has(c.cycle_key)) && (
           <div className="mt-2 text-xs text-[var(--color-text-muted)]">
-            Curvas por {method === 'molde' ? 'molde' : 'gaussiana'} existentes:{' '}
+            {method === 'molde' ? t('Curvas por molde existentes:') : t('Curvas por gaussiana existentes:')}{' '}
             {(status?.curves ?? [])
               .filter((c) => c.method === method && cycles.has(c.cycle_key))
               .map((c) => `${c.name} (R² ${c.r2?.toFixed(4) ?? '—'})`)
@@ -584,7 +598,7 @@ export function PostRunDeconvTab({
       </Step>
 
       {/* passo 4 */}
-      <Step n={4} title={`Recuperação — ${METHOD_LABEL[method]}`} done={null}>
+      <Step n={4} title={t('Recuperação — {metodo}', { metodo: METHOD_LABEL[method] })} done={null}>
         <PostRunReportTab tokens={openTokens} method={method} embedded curvesVersion={curvesVersion} />
       </Step>
     </div>

@@ -1,3 +1,4 @@
+import { t } from '@horun/design-system'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError } from '../api/client'
 import { postrunApi, type AnalysisSummary, type ScanStatus } from '../api/postrun'
@@ -38,7 +39,7 @@ export function useJobScan(job: string, onProgress: () => void) {
         if (!alive) return
         setStatus({
           job, state: 'error', listing: false, total: 0, read: 0, failed: 0,
-          error: err instanceof ApiError ? err.message : 'sem resposta do servidor',
+          error: err instanceof ApiError ? err.message : t('sem resposta do servidor'),
           started_at: null, finished_at: null,
         })
         progress.current() // mostra pelo menos o que já está no cache
@@ -77,7 +78,7 @@ export function useJobAnalyses(job: string) {
         }
       })
       .catch((err) => {
-        if (r === request.current) setError(err instanceof ApiError ? err.message : 'Erro ao listar análises')
+        if (r === request.current) setError(err instanceof ApiError ? err.message : t('Erro ao listar análises'))
       })
   }, [job])
 

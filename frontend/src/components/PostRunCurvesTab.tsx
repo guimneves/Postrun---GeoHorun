@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { getLocale, t, fillNodes } from '@horun/design-system'
 import { ApiError } from '../api/client'
 import {
   postrunApi,
@@ -19,11 +20,11 @@ import { inputClass, btnClass, btnPrimaryClass, cardClass } from '../ui/classes'
 import { PostRunCurveLimits } from './PostRunCurveLimits'
 
 const MODEL_LABELS: Record<CurveModel, string> = {
-  linear: 'Reta (a + b·m)',
-  origin: 'Reta pela origem (b·m)',
-  quadratic: 'Quadrática (a + b·m + c·m²)',
+  linear: t('Reta (a + b·m)'),
+  origin: t('Reta pela origem (b·m)'),
+  quadratic: t('Quadrática (a + b·m + c·m²)'),
 }
-const WEIGHT_LABELS: Record<CurveWeighting, string> = { none: 'Sem peso', '1/x': 'Peso 1/m', '1/x2': 'Peso 1/m² (recomendado)' }
+const WEIGHT_LABELS: Record<CurveWeighting, string> = { none: t('Sem peso'), '1/x': t('Peso 1/m'), '1/x2': t('Peso 1/m² (recomendado)') }
 
 export interface WorkspacePoint {
   key: string
@@ -110,7 +111,7 @@ export function PostRunCurvesTab({
       postrunApi
         .previewCurve({ channel: 'pyro:FID', area_source: areaSource, deconv_method: peakMethod, x_kind: xKind, component, model, weighting, points })
         .then((p) => alive && setPreview(p))
-        .catch((err) => alive && setMessage(err instanceof ApiError ? err.message : 'Erro ao ajustar a curva'))
+        .catch((err) => alive && setMessage(err instanceof ApiError ? err.message : t('Erro ao ajustar a curva')))
     }, 350)
     return () => {
       alive = false
@@ -137,16 +138,18 @@ export function PostRunCurvesTab({
       setPoints(mine.map((g) => ({ region: g.region, gaussian: g.material, excluded: prev.get(g.token) ?? false })))
       setMessage(
         mine.length
-          ? `${mine.length} pico(s) ${component ? `de ${component} ` : ''}das deconvoluções salvas nas análises abertas.`
-          : 'Nenhuma deconvolução salva com esse material nas análises abertas — ajuste e salve a deconvolução na aba Análises.',
+          ? component
+            ? t('{n} pico(s) de {component} das deconvoluções salvas nas análises abertas.', { n: mine.length, component })
+            : t('{n} pico(s) das deconvoluções salvas nas análises abertas.', { n: mine.length })
+          : t('Nenhuma deconvolução salva com esse material nas análises abertas — ajuste e salve a deconvolução na aba Análises.'),
       )
       return
     }
     setPoints(workspacePoints.map((w) => ({ region: w.region, excluded: prev.get(w.token) ?? false })))
     setMessage(
       workspacePoints.length
-        ? `${workspacePoints.length} ponto(s) das regiões do FID nas análises abertas.`
-        : 'Nenhuma região do FID nas análises abertas — marque as análises e as regiões na aba Análises.',
+        ? t('{n} ponto(s) das regiões do FID nas análises abertas.', { n: workspacePoints.length })
+        : t('Nenhuma região do FID nas análises abertas — marque as análises e as regiões na aba Análises.'),
     )
   }
 
@@ -179,7 +182,7 @@ export function PostRunCurvesTab({
         },
       })),
     )
-    setMessage(`Curva "${c.name}" aberta — os pontos são os gravados nela.`)
+    setMessage(t('Curva "{name}" aberta — os pontos são os gravados nela.', { name: c.name }))
   }
 
   function toggleExcluded(i: number) {
@@ -223,9 +226,9 @@ export function PostRunCurvesTab({
       onAnalysesUpdated(updated)
       setEdits({})
       setNonce((n) => n + 1)
-      setMessage(`Correções salvas em ${updated.length} análise(s).`)
+      setMessage(t('Correções salvas em {n} análise(s).', { n: updated.length }))
     } catch (err) {
-      setMessage(err instanceof ApiError ? err.message : 'Erro ao salvar as correções')
+      setMessage(err instanceof ApiError ? err.message : t('Erro ao salvar as correções'))
     } finally {
       setBusy(false)
     }
@@ -233,7 +236,7 @@ export function PostRunCurvesTab({
 
   async function saveCurve() {
     if (!name.trim()) {
-      setMessage('Dê um nome à curva.')
+      setMessage(t('Dê um nome à curva.'))
       return
     }
     setBusy(true)
@@ -243,28 +246,28 @@ export function PostRunCurvesTab({
       const saved = editingId ? await postrunApi.updateCurve(editingId, spec) : await postrunApi.createCurve(spec)
       setEditingId(saved.id)
       loadCurves()
-      setMessage(`Curva "${saved.name}" salva.`)
+      setMessage(t('Curva "{name}" salva.', { name: saved.name }))
     } catch (err) {
-      setMessage(err instanceof ApiError ? err.message : 'Erro ao salvar a curva')
+      setMessage(err instanceof ApiError ? err.message : t('Erro ao salvar a curva'))
     } finally {
       setBusy(false)
     }
   }
 
   async function removeCurve(c: SavedCurve) {
-    if (!window.confirm(`Apagar a curva "${c.name}"? Isso não pode ser desfeito.`)) return
+    if (!window.confirm(t('Apagar a curva "{name}"? Isso não pode ser desfeito.', { name: c.name }))) return
     try {
       await postrunApi.deleteCurve(c.id)
       if (editingId === c.id) newCurve()
       loadCurves()
     } catch (err) {
-      setMessage(err instanceof ApiError ? err.message : 'Erro ao apagar a curva')
+      setMessage(err instanceof ApiError ? err.message : t('Erro ao apagar a curva'))
     }
   }
 
   const fit = preview?.fit ?? null
   const savedCurve = editingId !== null ? (allCurves.find((c) => c.id === editingId) ?? null) : null
-  const xLabel = xKind === 'component_mass' && component ? `Massa de ${component} (mg)` : 'Massa da amostra (mg)'
+  const xLabel = xKind === 'component_mass' && component ? t('Massa de {component} (mg)', { component }) : t('Massa da amostra (mg)')
   // pontos dos gráficos: `id` = índice do ponto na curva (clique/seleção);
   // resíduo calculado também para os que estão fora do ajuste (para ver se
   // são mesmo pontos fora da curva)
@@ -285,10 +288,12 @@ export function PostRunCurvesTab({
     const rp = residPct(p)
     return [
       `${p.sample} · ${p.filename}`,
-      `massa ${fmtNum(p.x as number)} mg · área ${fmtNum(p.area_s as number)}`,
-      `área/mg ${p.area_per_mg !== null ? fmtNum(p.area_per_mg) : '—'}`,
-      r !== null ? `resíduo ${fmtNum(r)}${rp !== null ? ` (${rp >= 0 ? '+' : ''}${rp.toFixed(1)} %)` : ''}` : 'resíduo —',
-      p.excluded ? 'fora do ajuste — clique para incluir' : 'no ajuste — clique para tirar',
+      t('massa {mass} mg · área {area}', { mass: fmtNum(p.x as number), area: fmtNum(p.area_s as number) }),
+      t('área/mg {value}', { value: p.area_per_mg !== null ? fmtNum(p.area_per_mg) : '—' }),
+      t('resíduo {value}', {
+        value: r !== null ? `${fmtNum(r)}${rp !== null ? ` (${rp >= 0 ? '+' : ''}${rp.toFixed(1)} %)` : ''}` : '—',
+      }),
+      p.excluded ? t('fora do ajuste — clique para incluir') : t('no ajuste — clique para tirar'),
     ]
   }
   const areaPoints = used.map((p) => ({ id: p.id, x: p.x as number, y: p.area_s as number, hollow: p.excluded, tip: tip(p) }))
@@ -309,54 +314,60 @@ export function PostRunCurvesTab({
     <div className="flex flex-col gap-3">
       <div className={cardClass}>
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-semibold">Curvas salvas</h2>
+          <h2 className="font-semibold">{t('Curvas salvas')}</h2>
           <button type="button" className={btnClass} onClick={newCurve}>
-            Nova curva
+            {t('Nova curva')}
           </button>
         </div>
         <details className="mb-2 text-xs text-[var(--color-text-muted)]">
-          <summary className="cursor-pointer">O que são estas curvas (e as "automáticas")</summary>
+          <summary className="cursor-pointer">{t('O que são estas curvas (e as "automáticas")')}</summary>
           <div className="mt-1 flex flex-col gap-1 pl-3">
             <p>
-              Uma curva de calibração liga a <strong>massa de um material</strong> (eixo X) à <strong>área do sinal</strong>{' '}
-              dele (eixo Y), a partir de corridas com massa conhecida. Depois, a área medida numa amostra vira massa pela curva.
+              {fillNodes(
+                t('Uma curva de calibração liga a {mass} (eixo X) à {area} dele (eixo Y), a partir de corridas com massa conhecida. Depois, a área medida numa amostra vira massa pela curva.'),
+                { mass: <strong>{t('massa de um material')}</strong>, area: <strong>{t('área do sinal')}</strong> },
+              )}
             </p>
-            <p>A área pode vir de três jeitos — a coluna "Área" diz qual:</p>
+            <p>{t('A área pode vir de três jeitos — a coluna "Área" diz qual:')}</p>
             <ul className="list-disc pl-4">
               <li>
-                <strong>pico pelo molde</strong> — a área do pico do material ajustado com o molde (método Molde);
+                <strong>{t('pico pelo molde')}</strong> — {t('a área do pico do material ajustado com o molde (método Molde);')}
               </li>
               <li>
-                <strong>pico gaussiano</strong> — a área do pico ajustado como gaussiana (método Gaussiana guiada);
+                <strong>{t('pico gaussiano')}</strong> — {t('a área do pico ajustado como gaussiana (método Gaussiana guiada);')}
               </li>
               <li>
-                <strong>janela inteira</strong> — toda a área da região, sem separar picos (só serve para material puro).
+                <strong>{t('janela inteira')}</strong> — {t('toda a área da região, sem separar picos (só serve para material puro).')}
               </li>
             </ul>
             <p>
-              <strong>Automática</strong> = criada pelo passo 3 da aba Deconvolução: uma por material e por método, só com
-              as corridas puras daquele material. Refazer o passo 3 <strong>atualiza a mesma curva</strong> (não cria
-              outra). As outras foram feitas à mão aqui. Para quantificar uma mistura, vale a curva do <strong>mesmo método</strong>{' '}
-              da deconvolução dela — o relatório escolhe sozinho.
+              {fillNodes(
+                t('{auto} = criada pelo passo 3 da aba Deconvolução: uma por material e por método, só com as corridas puras daquele material. Refazer o passo 3 {updates} (não cria outra). As outras foram feitas à mão aqui. Para quantificar uma mistura, vale a curva do {sameMethod} da deconvolução dela — o relatório escolhe sozinho.'),
+                {
+                  auto: <strong>{t('Automática')}</strong>,
+                  updates: <strong>{t('atualiza a mesma curva')}</strong>,
+                  sameMethod: <strong>{t('mesmo método')}</strong>,
+                },
+              )}
             </p>
           </div>
         </details>
         {curves.length === 0 ? (
-          <p className="text-sm text-[var(--color-text-muted)]">Nenhuma curva ainda.</p>
+          <p className="text-sm text-[var(--color-text-muted)]">{t('Nenhuma curva ainda.')}</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="text-[var(--color-text-muted)]">
                 <tr>
-                  <th className="py-1 pr-3">Nome</th>
-                  <th className="py-1 pr-3">Massa (eixo X)</th>
-                  <th className="py-1 pr-3">Área (eixo Y)</th>
-                  <th className="py-1 pr-3">Feita</th>
-                  <th className="py-1 pr-3">Ciclo</th>
-                  <th className="py-1 pr-3">Modelo</th>
+                  <th className="py-1 pr-3">{t('Nome')}</th>
+                  <th className="py-1 pr-3">{t('Massa (eixo X)')}</th>
+                  <th className="py-1 pr-3">{t('Área (eixo Y)')}</th>
+                  <th className="py-1 pr-3">{t('Feita')}</th>
+                  <th className="py-1 pr-3">{t('Ciclo')}</th>
+                  <th className="py-1 pr-3">{t('Modelo')}</th>
                   <th className="py-1 pr-3">n</th>
                   <th className="py-1 pr-3">R²</th>
-                  <th className="py-1 pr-3">Atualizada</th>
+                  <th className="py-1 pr-3">{t('Atualizada')}</th>
                   <th />
                 </tr>
               </thead>
@@ -368,30 +379,30 @@ export function PostRunCurvesTab({
                     style={editingId === c.id ? { background: 'var(--color-surface)' } : undefined}
                   >
                     <td className="py-1 pr-3 font-medium">{c.name}</td>
-                    <td className="py-1 pr-3">{c.x_kind === 'component_mass' ? `de ${c.component}` : 'da amostra'}</td>
+                    <td className="py-1 pr-3">{c.x_kind === 'component_mass' ? t('de {component}', { component: c.component }) : t('da amostra')}</td>
                     <td className="py-1 pr-3 text-xs">
                       {c.area_source === 'region'
-                        ? 'janela inteira'
+                        ? t('janela inteira')
                         : (c.deconv_method ?? 'gauss') === 'molde'
-                          ? 'pico pelo molde'
-                          : 'pico gaussiano'}
+                          ? t('pico pelo molde')
+                          : t('pico gaussiano')}
                     </td>
-                    <td className="py-1 pr-3 text-xs" title={c.name.endsWith('(automática)') ? 'criada pelo passo 3 da aba Deconvolução; refazer o passo 3 atualiza esta mesma curva' : 'feita à mão nesta aba'}>
-                      {c.name.endsWith('(automática)') ? 'automática (passo 3)' : 'à mão'}
+                    <td className="py-1 pr-3 text-xs" title={c.name.endsWith('(automática)') ? t('criada pelo passo 3 da aba Deconvolução; refazer o passo 3 atualiza esta mesma curva') : t('feita à mão nesta aba')}>
+                      {c.name.endsWith('(automática)') ? t('automática (passo 3)') : t('à mão')}
                     </td>
                     <td className="py-1 pr-3 text-xs">{c.cycle_label}</td>
                     <td className="py-1 pr-3 text-xs">
-                      {MODEL_LABELS[c.model]} · {WEIGHT_LABELS[c.weighting].replace(' (recomendado)', '')}
+                      {MODEL_LABELS[c.model]} · {WEIGHT_LABELS[c.weighting].replace(t('(recomendado)'), '').trim()}
                     </td>
                     <td className="py-1 pr-3 tabular-nums">{c.fit?.n ?? '—'}</td>
                     <td className="py-1 pr-3 tabular-nums">{c.fit ? c.fit.r2.toFixed(5) : '—'}</td>
-                    <td className="py-1 pr-3 text-xs">{new Date(c.updated_at).toLocaleString('pt-BR')}</td>
+                    <td className="py-1 pr-3 text-xs">{new Date(c.updated_at).toLocaleString(getLocale())}</td>
                     <td className="py-1 text-right">
                       <button type="button" className="text-xs text-[var(--color-primary)] hover:underline" onClick={() => openCurve(c)}>
-                        abrir
+                        {t('abrir')}
                       </button>{' '}
                       <button type="button" className="text-xs text-[var(--color-danger)] hover:underline" onClick={() => void removeCurve(c)}>
-                        apagar
+                        {t('apagar')}
                       </button>
                     </td>
                   </tr>
@@ -403,19 +414,20 @@ export function PostRunCurvesTab({
       </div>
 
       <div className={cardClass}>
-        <h2 className="mb-1 font-semibold">{editingId ? `Editando: ${name}` : 'Nova curva de calibração'}</h2>
+        <h2 className="mb-1 font-semibold">{editingId ? t('Editando: {name}', { name }) : t('Nova curva de calibração')}</h2>
         <p className="mb-3 text-xs text-[var(--color-text-muted)]">
-          Cada ponto é uma análise com a sua região do FID (pirólise): área no tempo (sinal × s) contra a massa. Use as
-          análises de um mesmo ciclo — pontos de ciclos diferentes são recusados. Marque as análises e ajuste as regiões na
-          aba Análises (pode usar "Aplicar a todas"), depois toque em <strong>Usar as regiões das análises abertas</strong>.
+          {fillNodes(
+            t('Cada ponto é uma análise com a sua região do FID (pirólise): área no tempo (sinal × s) contra a massa. Use as análises de um mesmo ciclo — pontos de ciclos diferentes são recusados. Marque as análises e ajuste as regiões na aba Análises (pode usar "Aplicar a todas"), depois toque em {button}.'),
+            { button: <strong>{t('Usar as regiões das análises abertas')}</strong> },
+          )}
         </p>
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
           <label className="flex flex-col gap-1 text-xs text-[var(--color-text-muted)]">
-            Nome da curva
-            <input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} placeholder="ex.: PS — FID — BASIC" />
+            {t('Nome da curva')}
+            <input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} placeholder={t('ex.: PS — FID — BASIC')} />
           </label>
           <label className="flex flex-col gap-1 text-xs text-[var(--color-text-muted)]">
-            Área de
+            {t('Área de')}
             <select
               className={inputClass}
               value={areaSource === 'region' ? 'region' : peakMethod}
@@ -427,23 +439,23 @@ export function PostRunCurvesTab({
                 if (v !== 'region') setXKind('component_mass')
               }}
             >
-              <option value="region">Janela inteira (sem separar picos)</option>
-              <option value="molde">Pico ajustado pelo molde</option>
-              <option value="gauss">Pico gaussiano</option>
+              <option value="region">{t('Janela inteira (sem separar picos)')}</option>
+              <option value="molde">{t('Pico ajustado pelo molde')}</option>
+              <option value="gauss">{t('Pico gaussiano')}</option>
             </select>
           </label>
           <label className="flex flex-col gap-1 text-xs text-[var(--color-text-muted)]">
-            Massa no eixo X
+            {t('Massa no eixo X')}
             <select className={inputClass} value={xKind} onChange={(e) => setXKind(e.target.value as CurveXKind)}>
-              <option value="sample_mass">Massa da amostra</option>
-              <option value="component_mass">Massa de um componente (pela composição)</option>
+              <option value="sample_mass">{t('Massa da amostra')}</option>
+              <option value="component_mass">{t('Massa de um componente (pela composição)')}</option>
             </select>
           </label>
           {xKind === 'component_mass' && (
             <label className="flex flex-col gap-1 text-xs text-[var(--color-text-muted)]">
-              Componente
+              {t('Componente')}
               <select className={inputClass} value={component} onChange={(e) => setComponent(e.target.value)}>
-                <option value="">— escolha —</option>
+                <option value="">{t('— escolha —')}</option>
                 {components.map((c) => (
                   <option key={c} value={c}>
                     {c}
@@ -453,7 +465,7 @@ export function PostRunCurvesTab({
             </label>
           )}
           <label className="flex flex-col gap-1 text-xs text-[var(--color-text-muted)]">
-            Modelo
+            {t('Modelo')}
             <select className={inputClass} value={model} onChange={(e) => setModel(e.target.value as CurveModel)}>
               {(Object.keys(MODEL_LABELS) as CurveModel[]).map((m) => (
                 <option key={m} value={m}>
@@ -463,7 +475,7 @@ export function PostRunCurvesTab({
             </select>
           </label>
           <label className="flex flex-col gap-1 text-xs text-[var(--color-text-muted)]">
-            Peso dos pontos
+            {t('Peso dos pontos')}
             <select className={inputClass} value={weighting} onChange={(e) => setWeighting(e.target.value as CurveWeighting)}>
               {(Object.keys(WEIGHT_LABELS) as CurveWeighting[]).map((w) => (
                 <option key={w} value={w}>
@@ -473,23 +485,25 @@ export function PostRunCurvesTab({
             </select>
           </label>
           <label className="flex flex-col gap-1 text-xs text-[var(--color-text-muted)] md:col-span-2">
-            Observações
+            {t('Observações')}
             <input className={inputClass} value={notes} onChange={(e) => setNotes(e.target.value)} />
           </label>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <button type="button" className={btnClass} onClick={fillFromWorkspace}>
             {areaSource === 'gaussian'
-              ? `Usar os picos salvos das análises abertas (${workspaceGaussians.filter((g) => !component || g.material === component).length})`
-              : `Usar as regiões das análises abertas (${workspacePoints.length})`}
+              ? t('Usar os picos salvos das análises abertas ({n})', {
+                  n: workspaceGaussians.filter((g) => !component || g.material === component).length,
+                })
+              : t('Usar as regiões das análises abertas ({n})', { n: workspacePoints.length })}
           </button>
           {pendingEdits.length > 0 && (
             <button type="button" className={btnClass} onClick={() => void saveEdits()} disabled={busy}>
-              Salvar correções de massa/composição ({pendingEdits.length})
+              {t('Salvar correções de massa/composição ({n})', { n: pendingEdits.length })}
             </button>
           )}
           <button type="button" className={btnPrimaryClass} onClick={() => void saveCurve()} disabled={busy || !fit || !!preview?.error}>
-            {editingId ? 'Salvar alterações da curva' : 'Salvar curva'}
+            {editingId ? t('Salvar alterações da curva') : t('Salvar curva')}
           </button>
           {message && <span className="text-xs text-[var(--color-text-muted)]">{message}</span>}
         </div>
@@ -498,20 +512,20 @@ export function PostRunCurvesTab({
 
       {points.length > 0 && (
         <div className={cardClass}>
-          <h3 className="mb-2 font-semibold">Pontos</h3>
+          <h3 className="mb-2 font-semibold">{t('Pontos')}</h3>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="text-[var(--color-text-muted)]">
                 <tr>
-                  <th className="py-1 pr-2">Usar</th>
-                  <th className="py-1 pr-3">Amostra</th>
-                  <th className="py-1 pr-3">Composição</th>
-                  <th className="py-1 pr-3">Massa (mg)</th>
-                  <th className="py-1 pr-3">Massa no eixo (mg)</th>
-                  <th className="py-1 pr-3">Área (sinal·s)</th>
-                  <th className="py-1 pr-3">Área/mg</th>
-                  <th className="py-1 pr-3">Resíduo</th>
-                  <th className="py-1 pr-3">{areaSource === 'gaussian' ? 'Gaussiana' : 'Pico'}</th>
+                  <th className="py-1 pr-2">{t('Usar')}</th>
+                  <th className="py-1 pr-3">{t('Amostra')}</th>
+                  <th className="py-1 pr-3">{t('Composição')}</th>
+                  <th className="py-1 pr-3">{t('Massa (mg)')}</th>
+                  <th className="py-1 pr-3">{t('Massa no eixo (mg)')}</th>
+                  <th className="py-1 pr-3">{t('Área (sinal·s)')}</th>
+                  <th className="py-1 pr-3">{t('Área/mg')}</th>
+                  <th className="py-1 pr-3">{t('Resíduo')}</th>
+                  <th className="py-1 pr-3">{areaSource === 'gaussian' ? t('Gaussiana') : t('Pico')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -523,7 +537,7 @@ export function PostRunCurvesTab({
                   return (
                     <tr key={token} className="border-t border-[var(--color-border)] align-top" style={p.excluded ? { opacity: 0.5 } : undefined}>
                       <td className="py-1 pr-2">
-                        <input type="checkbox" checked={!p.excluded} onChange={() => toggleExcluded(i)} aria-label={`usar ${token}`} />
+                        <input type="checkbox" checked={!p.excluded} onChange={() => toggleExcluded(i)} aria-label={t('usar {name}', { name: token })} />
                       </td>
                       <td className="py-1 pr-3">
                         <span className="block">{out?.sample ?? a?.sample ?? token}</span>
@@ -534,8 +548,8 @@ export function PostRunCurvesTab({
                         <input
                           className={`${inputClass} min-w-[160px] text-xs`}
                           value={e.comp}
-                          placeholder={out?.composition_text || a?.composition_text || 'ex.: PS · PP 50, PS 50 · PP, PS'}
-                          title="vazio = composição lida do nome"
+                          placeholder={out?.composition_text || a?.composition_text || t('ex.: PS · PP 50, PS 50 · PP, PS')}
+                          title={t('vazio = composição lida do nome')}
                           onChange={(ev) => setEdits((prev) => ({ ...prev, [token]: { ...e, comp: ev.target.value } }))}
                         />
                       </td>
@@ -545,10 +559,10 @@ export function PostRunCurvesTab({
                           value={e.mass}
                           inputMode="decimal"
                           placeholder={a ? String(a.quantity_mg) : ''}
-                          title="vazio = massa do arquivo (.B00)"
+                          title={t('vazio = massa do arquivo (.B00)')}
                           onChange={(ev) => setEdits((prev) => ({ ...prev, [token]: { ...e, mass: ev.target.value } }))}
                         />
-                        <span className="text-[10px] text-[var(--color-text-dim)]">{out?.mass_source === 'manual' ? 'corrigida' : 'do arquivo'}</span>
+                        <span className="text-[10px] text-[var(--color-text-dim)]">{out?.mass_source === 'manual' ? t('corrigida') : t('do arquivo')}</span>
                       </td>
                       <td className="py-1 pr-3 tabular-nums">{out?.x !== null && out?.x !== undefined ? fmtNum(out.x) : '—'}</td>
                       <td className="py-1 pr-3 tabular-nums">{out?.area_s !== null && out?.area_s !== undefined ? fmtNum(out.area_s) : '—'}</td>
@@ -572,61 +586,67 @@ export function PostRunCurvesTab({
         <div className="grid grid-cols-1 gap-3 xl:grid-cols-3">
           <div className={`${cardClass} xl:col-span-2`}>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h3 className="font-semibold">Área × massa</h3>
+              <h3 className="font-semibold">{t('Área × massa')}</h3>
               {nExcluded > 0 && (
                 <button
                   type="button"
                   className="text-xs text-[var(--color-primary)] hover:underline"
                   onClick={() => setPoints((prev) => prev.map((p) => ({ ...p, excluded: false })))}
                 >
-                  devolver os {nExcluded} ponto(s) tirados
+                  {t('devolver os {n} ponto(s) tirados', { n: nExcluded })}
                 </button>
               )}
             </div>
             <p className="mb-1 text-xs text-[var(--color-text-muted)]">
-              {fit.equation} (A em sinal·s, m em mg) · <strong>clique</strong> num ponto para tirá-lo do ajuste (fica vazado) ou
-              devolvê-lo; <strong>arraste</strong> um retângulo para tirar vários (com <strong>Shift</strong>, devolve). Vale nos três
-              gráficos.
+              {fillNodes(
+                t('{equation} (A em sinal·s, m em mg) · {click} num ponto para tirá-lo do ajuste (fica vazado) ou devolvê-lo; {drag} um retângulo para tirar vários (com {shift}, devolve). Vale nos três gráficos.'),
+                {
+                  equation: fit.equation,
+                  click: <strong>{t('clique')}</strong>,
+                  drag: <strong>{t('arraste')}</strong>,
+                  shift: <strong>Shift</strong>,
+                },
+              )}
             </p>
             <PostRunScatterPlot
               {...interaction}
               lineDash="6 4"
               points={areaPoints}
               xLabel={xLabel}
-              yLabel="Área (sinal·s)"
+              yLabel={t('Área (sinal·s)')}
               line={(x) => evalFit(fit.coef, preview.model, x)}
               vLines={[
-                ...(fit.lod !== null ? [{ x: fit.lod, label: 'LD' }] : []),
-                ...(fit.loq !== null ? [{ x: fit.loq, label: 'LQ' }] : []),
+                ...(fit.lod !== null ? [{ x: fit.lod, label: t('LD') }] : []),
+                ...(fit.loq !== null ? [{ x: fit.loq, label: t('LQ') }] : []),
               ]}
               yFromZero
               height={320}
             />
           </div>
           <div className={cardClass}>
-            <h3 className="mb-2 font-semibold">Resultado</h3>
+            <h3 className="mb-2 font-semibold">{t('Resultado')}</h3>
             <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-              <dt className="text-[var(--color-text-muted)]">Equação</dt>
+              <dt className="text-[var(--color-text-muted)]">{t('Equação')}</dt>
               <dd className="font-mono text-xs">{fit.equation}</dd>
               <dt className="text-[var(--color-text-muted)]">R²</dt>
               <dd className="tabular-nums">{fit.r2.toFixed(5)}</dd>
-              <dt className="text-[var(--color-text-muted)]">Pontos</dt>
-              <dd>{fit.n} (graus de liberdade {fit.dof})</dd>
-              <dt className="text-[var(--color-text-muted)]">Desvio residual</dt>
-              <dd className="tabular-nums">{fmtNum(fit.s_y)} sinal·s</dd>
-              <dt className="text-[var(--color-text-muted)]">Faixa</dt>
+              <dt className="text-[var(--color-text-muted)]">{t('Pontos')}</dt>
+              <dd>{t('{n} (graus de liberdade {dof})', { n: fit.n, dof: fit.dof })}</dd>
+              <dt className="text-[var(--color-text-muted)]">{t('Desvio residual')}</dt>
+              <dd className="tabular-nums">{t('{value} sinal·s', { value: fmtNum(fit.s_y) })}</dd>
+              <dt className="text-[var(--color-text-muted)]">{t('Faixa')}</dt>
               <dd className="tabular-nums">
-                {fmtNum(fit.x_min)} a {fmtNum(fit.x_max)} mg
+                {t('{min} a {max} mg', { min: fmtNum(fit.x_min), max: fmtNum(fit.x_max) })}
               </dd>
-              <dt className="text-[var(--color-text-muted)]">LD / LQ</dt>
+              <dt className="text-[var(--color-text-muted)]">{t('LD / LQ')}</dt>
               <dd className="tabular-nums">
                 {fit.lod !== null ? `${fmtNum(fit.lod)} / ${fmtNum(fit.loq ?? NaN)} mg` : '—'}
               </dd>
-              <dt className="text-[var(--color-text-muted)]">Área/mg</dt>
+              <dt className="text-[var(--color-text-muted)]">{t('Área/mg')}</dt>
               <dd className="tabular-nums">
                 {fit.rf_mean !== null ? `${fmtNum(fit.rf_mean)} ± ${fmtNum(fit.rf_sd ?? NaN)} (CV ${fit.rf_cv_pct?.toFixed(1)} %)` : '—'}
               </dd>
-              <dt className="text-[var(--color-text-muted)]">Ciclo</dt>
+              <dt className="text-[var(--color-text-muted)]">{t('Ciclo')}</dt>
               <dd className="text-xs">{preview.cycle_label}</dd>
             </dl>
             {fit.warnings.map((w) => (
@@ -636,16 +656,15 @@ export function PostRunCurvesTab({
             ))}
           </div>
           <div className={`${cardClass} xl:col-span-2`}>
-            <h3 className="font-semibold">Área ÷ mg × massa (fator de resposta)</h3>
+            <h3 className="font-semibold">{t('Área ÷ mg × massa (fator de resposta)')}</h3>
             <p className="mb-1 text-xs text-[var(--color-text-muted)]">
-              Deveria ser constante na faixa linear — tendência indica saturação do FID ou perda na pirólise. Faixa = média ±
-              desvio.
+              {t('Deveria ser constante na faixa linear — tendência indica saturação do FID ou perda na pirólise. Faixa = média ± desvio.')}
             </p>
             <PostRunScatterPlot
               {...interaction}
               points={rfPoints}
               xLabel={xLabel}
-              yLabel="Área/mg (sinal·s/mg)"
+              yLabel={t('Área/mg (sinal·s/mg)')}
               hLine={fit.rf_mean ?? undefined}
               band={fit.rf_mean !== null && fit.rf_sd !== null ? { y0: fit.rf_mean - fit.rf_sd, y1: fit.rf_mean + fit.rf_sd } : undefined}
               height={260}
@@ -653,12 +672,12 @@ export function PostRunCurvesTab({
           </div>
           <div className={cardClass}>
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="font-semibold">Resíduos</h3>
-              <div className="flex gap-1 rounded-full border p-0.5 text-xs border-[var(--color-border)]" role="group" aria-label="Unidade dos resíduos">
+              <h3 className="font-semibold">{t('Resíduos')}</h3>
+              <div className="flex gap-1 rounded-full border p-0.5 text-xs border-[var(--color-border)]" role="group" aria-label={t('Unidade dos resíduos')}>
                 {(
                   [
-                    ['pct', '% do previsto'],
-                    ['abs', 'sinal·s'],
+                    ['pct', t('% do previsto')],
+                    ['abs', t('sinal·s')],
                   ] as const
                 ).map(([v, label]) => (
                   <button
@@ -679,15 +698,17 @@ export function PostRunCurvesTab({
             </div>
             <p className="mb-1 text-xs text-[var(--color-text-muted)]">
               {residMode === 'pct'
-                ? `(medida − prevista) ÷ prevista × 100. Com peso 1/m², é o que o ajuste minimiza: os pontos devem se espalhar por igual em torno de zero, sem funil nem curvatura.${rmsPct !== null ? ` Dispersão (RMS) ${rmsPct.toFixed(1)} % — faixa = ± 2 × RMS.` : ''}`
-                : 'Área medida − prevista. Funil abrindo com a massa = erro proporcional à massa (use peso 1/m²); curvatura = o modelo não serve.'}{' '}
-              Vazados: fora do ajuste.
+                ? rmsPct !== null
+                  ? t('(medida − prevista) ÷ prevista × 100. Com peso 1/m², é o que o ajuste minimiza: os pontos devem se espalhar por igual em torno de zero, sem funil nem curvatura. Dispersão (RMS) {rms} % — faixa = ± 2 × RMS.', { rms: rmsPct.toFixed(1) })
+                  : t('(medida − prevista) ÷ prevista × 100. Com peso 1/m², é o que o ajuste minimiza: os pontos devem se espalhar por igual em torno de zero, sem funil nem curvatura.')
+                : t('Área medida − prevista. Funil abrindo com a massa = erro proporcional à massa (use peso 1/m²); curvatura = o modelo não serve.')}{' '}
+              {t('Vazados: fora do ajuste.')}
             </p>
             <PostRunScatterPlot
               {...interaction}
               points={residualPoints}
               xLabel={xLabel}
-              yLabel={residMode === 'pct' ? 'Resíduo (% do previsto)' : 'Resíduo (sinal·s)'}
+              yLabel={residMode === 'pct' ? t('Resíduo (% do previsto)') : t('Resíduo (sinal·s)')}
               hLine={0}
               band={residMode === 'pct' && rmsPct !== null ? { y0: -2 * rmsPct, y1: 2 * rmsPct } : undefined}
               height={260}

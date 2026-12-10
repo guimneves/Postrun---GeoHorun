@@ -1,3 +1,4 @@
+import './i18n/setup'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import '@horun/design-system/src/tokens.css'

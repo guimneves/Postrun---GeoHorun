@@ -1,3 +1,5 @@
+import { t } from '@horun/design-system'
+
 const W = 92
 const H = 26
 const PAD = 2
@@ -23,7 +25,7 @@ export function PostRunSparkline({
     return (
       <span
         className="inline-flex h-[26px] w-[92px] items-center justify-center rounded border text-[9px] text-[var(--color-text-dim)] border-[var(--color-border)]"
-        title={error ?? 'sem miniatura'}
+        title={error ?? t('sem miniatura')}
       >
         —
       </span>

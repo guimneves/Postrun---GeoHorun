@@ -2,6 +2,7 @@
 // direto do .B00 (RE7S_JOBS_DIR) — sem nenhum cálculo geoquímico
 // (S1/S2/S3/Tmax/TOC/... continuam sendo trabalho do GeoWorks). Ver
 // `backend/app/api/routes_postrun.py`.
+import { t } from '@horun/design-system'
 import { api } from './client'
 
 /** Um job (pasta de primeiro nível da RE7raw-data) — vem só dos nomes de
@@ -336,7 +337,7 @@ export interface CurveFit {
 
 /** de qual deconvolução salva vem a área: gaussianas (livre/guiada) ou molde */
 export type DeconvMethod = 'gauss' | 'molde'
-export const METHOD_LABEL: Record<DeconvMethod, string> = { gauss: 'Gaussiana', molde: 'Molde' }
+export const METHOD_LABEL: Record<DeconvMethod, string> = { gauss: t('Gaussiana'), molde: t('Molde') }
 
 export interface CurvePreview {
   channel: string

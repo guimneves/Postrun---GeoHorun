@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
+import { t } from '@horun/design-system'
 import { ApiError } from '../api/client'
 import {
   studyApi,
@@ -23,10 +24,10 @@ import { btnPrimaryClass, inputInlineClass as inputClass } from '../ui/classes'
 // escolha das variáveis latentes, previsto × esperado, o vetor b e o VIP.
 
 const NORM_LABEL: Record<ChemNormalize, string> = {
-  area: 'pela área (compara a forma)',
-  mass: 'pela massa (sinal por mg)',
-  max: 'pela altura máxima',
-  none: 'nenhuma (quantidade + forma)',
+  area: t('pela área (compara a forma)'),
+  mass: t('pela massa (sinal por mg)'),
+  max: t('pela altura máxima'),
+  none: t('nenhuma (quantidade + forma)'),
 }
 const MIX_COLORS = ['#E69F00', '#CC79A7', '#7b61c9', '#8c8a2a', '#e34948', '#0f9fb5', '#56B4E9', '#000000']
 const DAY_COLORS = ['#0072B2', '#D55E00', '#009E73', '#CC79A7', '#E69F00', '#56B4E9', '#7b61c9', '#8c8a2a', '#e34948', '#000000']
@@ -60,17 +61,17 @@ function useColoring(runs: ChemRun[], by: ColorBy, cls: StudyClasses = EMPTY_CLA
         color: col,
         legend: [...byId.values()]
           .map((c) => ({ label: `${c.name} (${count(c.id)})`, color: c.color }))
-          .concat(none ? [{ label: `sem classe (${none})`, color: NO_CLASS }] : []),
+          .concat(none ? [{ label: t('sem classe ({n})', { n: none }), color: NO_CLASS }] : []),
       }
     }
     if (by === 'dia' || by === 'ciclo' || by === 'metodo' || by === 'amostra') {
       // amostra: as réplicas juntas, inclusive as de antes do Horun ("X1", "X2", "X3")
       const reps = by === 'amostra' ? replicateGroups(runs.map((r) => ({ sample: r.sample, method: r.method }))) : null
       const keyOf = (r: ChemRun) =>
-        by === 'dia' ? r.day ?? 'sem data'
-        : by === 'ciclo' ? r.cycle || 'sem ciclo'
+        by === 'dia' ? r.day ?? t('sem data')
+        : by === 'ciclo' ? r.cycle || t('sem ciclo')
         : by === 'amostra' ? sampleOf(r.sample, reps!)
-        : r.method || 'sem método'
+        : r.method || t('sem método')
       const keys = [...new Set(runs.map(keyOf))].sort()
       const col = (r: ChemRun) => DAY_COLORS[keys.indexOf(keyOf(r)) % DAY_COLORS.length]
       return { color: col, legend: keys.map((d, i) => ({ label: d, color: DAY_COLORS[i % DAY_COLORS.length] })) }
@@ -81,7 +82,7 @@ function useColoring(runs: ChemRun[], by: ColorBy, cls: StudyClasses = EMPTY_CLA
       const col = (r: ChemRun) => (r.composition ? blend(base, r.composition[mat] ?? 0) : '#9a9a9a')
       return {
         color: col,
-        legend: [0, 0.5, 1].map((t) => ({ label: `${mat} ${t * 100} %`, color: blend(base, t) })).concat([{ label: 'sem composição', color: '#9a9a9a' }]),
+        legend: [0, 0.5, 1].map((t) => ({ label: `${mat} ${t * 100} %`, color: blend(base, t) })).concat([{ label: t('sem composição'), color: '#9a9a9a' }]),
       }
     }
     const groups = [...new Set(runs.map((r) => r.group))]
@@ -128,7 +129,7 @@ function useStudyClasses(studyId: number) {
       .catch((err) => {
         if (mine === seq.current) {
           setState('erro')
-          setError(err instanceof ApiError ? err.message : 'não foi possível salvar as classes')
+          setError(err instanceof ApiError ? err.message : t('não foi possível salvar as classes'))
         }
       })
   }
@@ -238,9 +239,9 @@ function ClassesPanel({
   return (
     <div className="rounded-xl border p-3 text-xs border-[var(--color-border)]">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-        <span className="text-sm font-semibold">Classes deste estudo</span>
+        <span className="text-sm font-semibold">{t('Classes deste estudo')}</span>
         <span className="text-[11px] text-[var(--color-text-muted)]">
-          {saveState === 'salvando' ? 'salvando…' : saveState === 'salvo' ? 'salvo no estudo' : ''}
+          {saveState === 'salvando' ? t('salvando…') : saveState === 'salvo' ? t('salvo no estudo') : ''}
           {saveError && <span className="text-[var(--color-danger,#c0392b)]">{saveError}</span>}
         </span>
       </div>
@@ -253,21 +254,21 @@ function ClassesPanel({
               value={classColor(cls, i)}
               onChange={(e) => patch(c.id, { color: e.target.value })}
               className="h-5 w-5 cursor-pointer rounded-full border-0 bg-transparent p-0"
-              title="cor da classe"
+              title={t('cor da classe')}
             />
-            <span className="text-[10px] tabular-nums text-[var(--color-text-muted)]" title={`tecla ${i + 1}`}>
+            <span className="text-[10px] tabular-nums text-[var(--color-text-muted)]" title={t('tecla {n}', { n: i + 1 })}>
               {i < 9 ? `${i + 1}·` : ''}
             </span>
             <input
               className="w-20 bg-transparent text-xs font-medium outline-none"
               value={c.name}
               onChange={(e) => patch(c.id, { name: e.target.value })}
-              aria-label="nome da classe"
+              aria-label={t('nome da classe')}
             />
             <button
               type="button"
               className="rounded-full px-1 tabular-nums text-[var(--color-text-muted)] hover:bg-[var(--color-surface)]"
-              title="selecionar as corridas desta classe"
+              title={t('selecionar as corridas desta classe')}
               onClick={() => setSelected(runs.filter((r) => cls.assign[r.token] === c.id).map((r) => r.token))}
             >
               {count(c.id)}
@@ -276,15 +277,15 @@ function ClassesPanel({
               type="button"
               className="px-0.5 text-[var(--color-text-muted)] hover:text-[var(--color-danger,#c0392b)]"
               onClick={() => remove(c.id)}
-              aria-label={`apagar a classe ${c.name}`}
-              title="apagar a classe (as corridas dela ficam sem classe)"
+              aria-label={t('apagar a classe {nome}', { nome: c.name })}
+              title={t('apagar a classe (as corridas dela ficam sem classe)')}
             >
               ✕
             </button>
           </span>
         ))}
         <button type="button" className="rounded-full border border-dashed px-2.5 py-1 hover:bg-[var(--color-surface)] border-[var(--color-border)]" onClick={() => addClass(false)}>
-          + classe
+          {t('+ classe')}
         </button>
       </div>
 
@@ -295,14 +296,15 @@ function ClassesPanel({
       >
         {selected.length === 0 ? (
           <span className="text-[11px] text-[var(--color-text-muted)]">
-            Selecione corridas no gráfico de scores ou na lista: <strong>clique</strong> = uma; <strong>Ctrl+clique</strong> = soma
-            ou tira; <strong>Shift+clique</strong> = soma (na lista, um intervalo); <strong>arraste um retângulo</strong> no
-            gráfico para pegar várias (com Shift ou Ctrl, soma à seleção).
+            {t('Selecione corridas no gráfico de scores ou na lista:')} <strong>{t('clique')}</strong> {t('= uma;')}{' '}
+            <strong>{t('Ctrl+clique')}</strong> {t('= soma ou tira;')} <strong>{t('Shift+clique')}</strong>{' '}
+            {t('= soma (na lista, um intervalo);')} <strong>{t('arraste um retângulo')}</strong>{' '}
+            {t('no gráfico para pegar várias (com Shift ou Ctrl, soma à seleção).')}
           </span>
         ) : (
           <>
             <span className="font-semibold">
-              {selected.length} selecionada{selected.length > 1 ? 's' : ''} →
+              {selected.length > 1 ? t('{n} selecionadas →', { n: selected.length }) : t('{n} selecionada →', { n: selected.length })}
             </span>
             {cls.classes.map((c, i) => (
               <button
@@ -311,17 +313,17 @@ function ClassesPanel({
                 onClick={() => apply(c.id)}
                 className="flex items-center gap-1 rounded-full border px-2 py-0.5 font-medium hover:brightness-95 border-[var(--color-border)]"
                 style={{ background: `${classColor(cls, i)}22` }}
-                title={i < 9 ? `tecla ${i + 1}` : undefined}
+                title={i < 9 ? t('tecla {n}', { n: i + 1 }) : undefined}
               >
                 <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: classColor(cls, i) }} />
                 {c.name}
               </button>
             ))}
             <button type="button" className="rounded-full border border-dashed px-2 py-0.5 border-[var(--color-border)]" onClick={() => addClass(true)}>
-              + nova classe com elas
+              {t('+ nova classe com elas')}
             </button>
-            <button type="button" className="rounded-full px-2 py-0.5 text-[var(--color-text-muted)] hover:underline" onClick={() => apply(null)} title="tecla 0">
-              tirar da classe
+            <button type="button" className="rounded-full px-2 py-0.5 text-[var(--color-text-muted)] hover:underline" onClick={() => apply(null)} title={t('tecla 0')}>
+              {t('tirar da classe')}
             </button>
             {(onOnly || onWithout) && <span className="mx-1 h-4 w-px bg-[var(--color-border)]" aria-hidden />}
             {onOnly && (
@@ -330,9 +332,9 @@ function ClassesPanel({
                 disabled={selected.length < 3}
                 onClick={() => onOnly(selected)}
                 className="rounded-full border px-2 py-0.5 font-medium hover:bg-[var(--color-bg)] disabled:opacity-45 border-[var(--color-primary)] text-[var(--color-primary)]"
-                title={selected.length < 3 ? 'a PCA precisa de pelo menos 3 corridas' : 'recalcula a PCA usando só as corridas selecionadas'}
+                title={selected.length < 3 ? t('a PCA precisa de pelo menos 3 corridas') : t('recalcula a PCA usando só as corridas selecionadas')}
               >
-                PCA só com elas
+                {t('PCA só com elas')}
               </button>
             )}
             {onWithout && (
@@ -341,13 +343,13 @@ function ClassesPanel({
                 disabled={runs.length - selected.length < 3}
                 onClick={() => onWithout(runs.filter((r) => !sel.has(r.token)).map((r) => r.token))}
                 className="rounded-full border px-2 py-0.5 font-medium hover:bg-[var(--color-bg)] disabled:opacity-45 border-[var(--color-primary)] text-[var(--color-primary)]"
-                title="recalcula a PCA sem as corridas selecionadas (ex.: um outlier) — veja se a estrutura muda"
+                title={t('recalcula a PCA sem as corridas selecionadas (ex.: um outlier) — veja se a estrutura muda')}
               >
-                PCA sem elas
+                {t('PCA sem elas')}
               </button>
             )}
             <button type="button" className="ml-auto text-[var(--color-text-muted)] hover:underline" onClick={() => setSelected([])} title="Esc">
-              limpar seleção
+              {t('limpar seleção')}
             </button>
           </>
         )}
@@ -355,11 +357,11 @@ function ClassesPanel({
 
       <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
         <span className="text-[11px] text-[var(--color-text-muted)]">
-          Atalhos com corridas selecionadas: <strong>1–9</strong> põem na classe, <strong>0</strong> tira, <strong>Esc</strong> limpa. As
-          classes ficam guardadas no estudo e não mudam a PCA — só a cor dos pontos.
+          {t('Atalhos com corridas selecionadas:')} <strong>1–9</strong> {t('põem na classe,')} <strong>0</strong> {t('tira,')}{' '}
+          <strong>Esc</strong> {t('limpa. As classes ficam guardadas no estudo e não mudam a PCA — só a cor dos pontos.')}
         </span>
         <button type="button" className="text-[var(--color-primary)] hover:underline" onClick={() => setShowList((v) => !v)}>
-          {showList ? 'esconder a lista de corridas' : 'mostrar a lista de corridas'}
+          {showList ? t('esconder a lista de corridas') : t('mostrar a lista de corridas')}
         </button>
       </div>
 
@@ -383,7 +385,7 @@ function ClassesPanel({
                         checked={on}
                         onClick={(e) => e.stopPropagation()}
                         onChange={() => setSelected((cur) => (cur.includes(r.token) ? cur.filter((x) => x !== r.token) : [...cur, r.token]))}
-                        aria-label={`selecionar ${stem(r.filename)}`}
+                        aria-label={t('selecionar {nome}', { nome: stem(r.filename) })}
                       />
                     </td>
                     <td className="py-0.5 pr-2 font-mono">{stem(r.filename)}</td>
@@ -395,7 +397,7 @@ function ClassesPanel({
                           {cls.classes[ci].name}
                         </span>
                       ) : (
-                        <span className="text-[var(--color-text-muted)]">sem classe</span>
+                        <span className="text-[var(--color-text-muted)]">{t('sem classe')}</span>
                       )}
                     </td>
                   </tr>
@@ -438,7 +440,7 @@ function PrepControls({
   return (
     <div className="flex flex-wrap items-end gap-3 text-xs">
       <label className="flex flex-col gap-1 text-[var(--color-text-muted)]">
-        Normalização
+        {t('Normalização')}
         <select
           className={`${inputClass} w-56`}
           value={value.normalize ?? 'auto'}
@@ -453,22 +455,22 @@ function PrepControls({
         </select>
       </label>
       <label className="flex flex-col gap-1 text-[var(--color-text-muted)]">
-        Derivada
+        {t('Derivada')}
         <select className={`${inputClass} w-36`} value={value.derivative ?? 0} onChange={(e) => onChange({ ...value, derivative: Number(e.target.value) })}>
-          <option value={0}>nenhuma</option>
-          <option value={1}>1ª (realça ombros)</option>
-          <option value={2}>2ª</option>
+          <option value={0}>{t('nenhuma')}</option>
+          <option value={1}>{t('1ª (realça ombros)')}</option>
+          <option value={2}>{t('2ª')}</option>
         </select>
       </label>
-      <label className="flex items-center gap-1.5 pb-1.5 text-[var(--color-text-muted)]" title="desloca cada curva para o máximo cair na mesma temperatura (mediana)">
+      <label className="flex items-center gap-1.5 pb-1.5 text-[var(--color-text-muted)]" title={t('desloca cada curva para o máximo cair na mesma temperatura (mediana)')}>
         <input type="checkbox" checked={!!value.align} onChange={(e) => onChange({ ...value, align: e.target.checked })} />
-        alinhar pelo máximo
+        {t('alinhar pelo máximo')}
       </label>
       <label className="flex flex-col gap-1 text-[var(--color-text-muted)]">
-        Faixa (°C, vazio = a comum a todas)
+        {t('Faixa (°C, vazio = a comum a todas)')}
         <span className="flex items-center gap-1">
-          <input className={`${inputClass} w-20`} placeholder="de" value={value.t_min ?? ''} onChange={(e) => onChange({ ...value, t_min: num(e.target.value) })} />
-          <input className={`${inputClass} w-20`} placeholder="até" value={value.t_max ?? ''} onChange={(e) => onChange({ ...value, t_max: num(e.target.value) })} />
+          <input className={`${inputClass} w-20`} placeholder={t('de')} value={value.t_min ?? ''} onChange={(e) => onChange({ ...value, t_min: num(e.target.value) })} />
+          <input className={`${inputClass} w-20`} placeholder={t('até')} value={value.t_max ?? ''} onChange={(e) => onChange({ ...value, t_max: num(e.target.value) })} />
         </span>
       </label>
     </div>
@@ -511,7 +513,7 @@ function DetectorControls({
   return (
     <div className="flex flex-col gap-1.5 text-xs">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-[var(--color-text-muted)]">Detectores</span>
+        <span className="text-[var(--color-text-muted)]">{t('Detectores')}</span>
         {available.map((d) => (
           <label key={d} className="flex items-center gap-1 rounded-full border px-2 py-0.5 border-[var(--color-border)]" style={dets.includes(d) ? { borderColor: 'var(--color-primary)' } : undefined}>
             <input type="checkbox" checked={dets.includes(d)} onChange={() => toggle(d)} />
@@ -519,7 +521,7 @@ function DetectorControls({
           </label>
         ))}
         <span className="text-[11px] text-[var(--color-text-muted)]">
-          {dets.length > 1 ? 'PCA multibloco: os detectores lado a lado na mesma matriz' : 'marque mais de um para a PCA multibloco'}
+          {dets.length > 1 ? t('PCA multibloco: os detectores lado a lado na mesma matriz') : t('marque mais de um para a PCA multibloco')}
         </span>
       </div>
       {dets.length > 1 && (
@@ -527,9 +529,9 @@ function DetectorControls({
           <table className="text-left">
             <thead className="text-[11px] text-[var(--color-text-muted)]">
               <tr>
-                <th className="pr-3 font-normal">detector</th>
-                <th className="pr-3 font-normal">peso</th>
-                <th className="pr-3 font-normal">atraso (s)</th>
+                <th className="pr-3 font-normal">{t('detector')}</th>
+                <th className="pr-3 font-normal">{t('peso')}</th>
+                <th className="pr-3 font-normal">{t('atraso (s)')}</th>
               </tr>
             </thead>
             <tbody>
@@ -547,11 +549,10 @@ function DetectorControls({
             </tbody>
           </table>
           <p className="max-w-xl text-[11px] leading-snug text-[var(--color-text-muted)]">
-            <strong>Peso</strong>: cada detector entra com a mesma importância (variância total 1 — escalonamento por bloco,
-            Westerhuis, Kourti e MacGregor, 1998); peso 2 = o dobro; 0 = fora. <strong>Atraso</strong>: quanto o gás leva para
-            chegar a esse detector, em segundos, do equipamento. Padrão 0: no padrão SMTA (17/07/2026) CO e CO2 não mostraram
-            atraso em relação ao FID; o SO2 sai ~24 s depois, mas por química (o enxofre se solta depois), não pelo detector
-            — corrigir apagaria essa diferença real.
+            <strong>{t('Peso')}</strong>
+            {t(': cada detector entra com a mesma importância (variância total 1 — escalonamento por bloco, Westerhuis, Kourti e MacGregor, 1998); peso 2 = o dobro; 0 = fora.')}{' '}
+            <strong>{t('Atraso')}</strong>
+            {t(': quanto o gás leva para chegar a esse detector, em segundos, do equipamento. Padrão 0: no padrão SMTA (17/07/2026) CO e CO2 não mostraram atraso em relação ao FID; o SO2 sai ~24 s depois, mas por química (o enxofre se solta depois), não pelo detector — corrigir apagaria essa diferença real.')}
           </p>
         </div>
       )}
@@ -565,18 +566,18 @@ function MatrixLine({ prep, n, blocks = [] }: { prep: ChemPrep; n: number; block
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-[var(--color-surface)] px-3 py-2 text-xs">
       <span className="font-mono font-semibold">
         {blocks.length > 1
-          ? `X = ${n} corridas × (${blocks.length} detectores × ${p} temperaturas) = ${n} × ${blocks.length * p}`
-          : `X = ${n} corridas × ${p} temperaturas`}
+          ? t('X = {n} corridas × ({b} detectores × {p} temperaturas) = {n} × {bp}', { n, b: blocks.length, p, bp: blocks.length * p })
+          : t('X = {n} corridas × {p} temperaturas', { n, p })}
       </span>
       {blocks.length > 1 && (
         <span className="text-[var(--color-text-muted)]">
-          [{blocks.join(' | ')}] lado a lado, cada detector escalonado para pesar igual (× o peso escolhido)
+          [{blocks.join(' | ')}] {t('lado a lado, cada detector escalonado para pesar igual (× o peso escolhido)')}
         </span>
       )}
       <span className="text-[var(--color-text-muted)]">
-        {prep.t_min.toFixed(0)}–{prep.t_max.toFixed(0)} °C, de {prep.step} em {prep.step} °C · normalização {NORM_LABEL[prep.normalize]}
-        {prep.derivative ? ` · ${prep.derivative}ª derivada` : ''}
-        {prep.align ? ' · alinhadas pelo máximo' : ''} · centrada na média
+        {t('{a}–{b} °C, de {s} em {s} °C · normalização {norm}', { a: prep.t_min.toFixed(0), b: prep.t_max.toFixed(0), s: prep.step, norm: NORM_LABEL[prep.normalize] })}
+        {prep.derivative === 1 ? t(' · 1ª derivada') : prep.derivative ? t(' · 2ª derivada') : ''}
+        {prep.align ? t(' · alinhadas pelo máximo') : ''}{t(' · centrada na média')}
       </span>
     </div>
   )
@@ -595,7 +596,7 @@ function Explained({ explained, k }: { explained: number[]; k: number }) {
               <span className="absolute inset-y-0 left-0 rounded bg-[var(--color-primary)]" style={{ width: `${Math.max(0.5, v * 100)}%`, opacity: i < k ? 1 : 0.35 }} />
             </span>
             <span className="w-14 text-right">{(v * 100).toFixed(1)} %</span>
-            <span className="w-20 text-right text-[var(--color-text-muted)]">acum. {(acc * 100).toFixed(1)} %</span>
+            <span className="w-20 text-right text-[var(--color-text-muted)]">{t('acum. {v} %', { v: (acc * 100).toFixed(1) })}</span>
           </div>
         )
       })}
@@ -613,7 +614,7 @@ function useRun<T, A extends unknown[] = []>(fn: (...args: A) => Promise<T>) {
     try {
       setData(await fn(...args))
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Erro ao calcular')
+      setError(err instanceof ApiError ? err.message : t('Erro ao calcular'))
     } finally {
       setBusy(false)
     }
@@ -706,7 +707,7 @@ export function PostRunStudyPCA({ studyId, totalRuns, channel = 'pyro:FID' }: { 
       opacity: anyFocus && !isFocus(data.runs[i].token) ? 0.2 : 0.85,
       label: `${stem(data.runs[i].filename)} · ${data.runs[i].group}`,
     }))
-    out.push({ key: '__mean', x: data.grid, y: seg(data.mean, vb), color: 'var(--color-text)', width: 2, dash: '6 4', label: 'média (o centro da nuvem)' })
+    out.push({ key: '__mean', x: data.grid, y: seg(data.mean, vb), color: 'var(--color-text)', width: 2, dash: '6 4', label: t('média (o centro da nuvem)') })
     return out
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, color, hover, selSet, vb])
@@ -724,7 +725,7 @@ export function PostRunStudyPCA({ studyId, totalRuns, channel = 'pyro:FID' }: { 
         r.group,
         `PC${pcX + 1} ${f(data.scores[i][pcX], 3)} · PC${pcY + 1} ${f(data.scores[i][pcY], 3)}`,
         r.day ?? '',
-        className(r.token) ? `classe ${className(r.token)}` : '',
+        className(r.token) ? t('classe {nome}', { nome: className(r.token) ?? '' }) : '',
       ].filter(Boolean),
     }))
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -781,7 +782,7 @@ export function PostRunStudyPCA({ studyId, totalRuns, channel = 'pyro:FID' }: { 
           </div>
         )}
         <label className="flex flex-col gap-1 text-xs text-[var(--color-text-muted)]">
-          Componentes
+          {t('Componentes')}
           <select className={`${inputClass} w-20`} value={nComp} onChange={(e) => setNComp(Number(e.target.value))}>
             {[2, 3, 4, 5, 6].map((v) => (
               <option key={v} value={v}>
@@ -791,7 +792,7 @@ export function PostRunStudyPCA({ studyId, totalRuns, channel = 'pyro:FID' }: { 
           </select>
         </label>
         <button type="button" className={btnPrimaryClass} onClick={() => void run()} disabled={busy}>
-          {busy ? 'Montando a matriz…' : 'Calcular a PCA'}
+          {busy ? t('Montando a matriz…') : t('Calcular a PCA')}
         </button>
       </div>
       {error && <p className="text-xs text-[var(--color-danger,#c0392b)]">{error}</p>}
@@ -802,28 +803,27 @@ export function PostRunStudyPCA({ studyId, totalRuns, channel = 'pyro:FID' }: { 
           {subset && (
             <div className="flex flex-wrap items-center gap-2 rounded-lg border px-3 py-1.5 text-xs border-[var(--color-primary)] bg-[color-mix(in_srgb,var(--color-primary)_8%,transparent)]">
               <span>
-                PCA com <strong>{data.runs.length}</strong> de {totalRuns} corridas do estudo (escolhidas por você). Os eixos, a
-                variância e os limites de T² e Q são deste conjunto.
+                {t('PCA com {n} de {total} corridas do estudo (escolhidas por você). Os eixos, a variância e os limites de T² e Q são deste conjunto.', { n: data.runs.length, total: totalRuns })}
               </span>
               <button type="button" className="ml-auto font-medium text-[var(--color-primary)] hover:underline" onClick={() => recompute(null)} disabled={busy}>
-                voltar a todas as corridas
+                {t('voltar a todas as corridas')}
               </button>
             </div>
           )}
-          {data.errors.length > 0 && <p className="text-[11px] text-[var(--color-warning,#b26a00)]">Atenção: {data.errors.join('; ')}</p>}
+          {data.errors.length > 0 && <p className="text-[11px] text-[var(--color-warning,#b26a00)]">{t('Atenção: {lista}', { lista: data.errors.join('; ') })}</p>}
 
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="text-[var(--color-text-muted)]">colorir por</span>
+            <span className="text-[var(--color-text-muted)]">{t('colorir por')}</span>
             <select className={`${inputClass} w-48`} value={colorBy} onChange={(e) => setColorBy(e.target.value as ColorBy)}>
-              <option value="classe">classe (definida por você)</option>
-              <option value="grupo">composição</option>
-              <option value="dia">dia da análise</option>
-              <option value="amostra">amostra (réplicas juntas)</option>
-              <option value="ciclo">ciclo</option>
-              <option value="metodo">método</option>
+              <option value="classe">{t('classe (definida por você)')}</option>
+              <option value="grupo">{t('composição')}</option>
+              <option value="dia">{t('dia da análise')}</option>
+              <option value="amostra">{t('amostra (réplicas juntas)')}</option>
+              <option value="ciclo">{t('ciclo')}</option>
+              <option value="metodo">{t('método')}</option>
               {data.materials.map((m) => (
                 <option key={m} value={`fracao:${m}`}>
-                  fração de {m}
+                  {t('fração de {material}', { material: m })}
                 </option>
               ))}
             </select>
@@ -844,11 +844,11 @@ export function PostRunStudyPCA({ studyId, totalRuns, channel = 'pyro:FID' }: { 
           <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
             <Step
               n={1}
-              title="A matriz X — cada linha é uma corrida"
-              note="As curvas como entram na conta (depois do pré-tratamento). O tracejado é a média: a PCA estuda o quanto cada corrida se afasta dela. Passe o mouse para destacar uma corrida."
+              title={t('A matriz X — cada linha é uma corrida')}
+              note={t('As curvas como entram na conta (depois do pré-tratamento). O tracejado é a média: a PCA estuda o quanto cada corrida se afasta dela. Passe o mouse para destacar uma corrida.')}
             >
               {K > 1 && (
-                <div className="mb-1 flex flex-wrap gap-1 text-xs" role="tablist" aria-label="detector">
+                <div className="mb-1 flex flex-wrap gap-1 text-xs" role="tablist" aria-label={t('detector')}>
                   {data.blocks.map((b, i) => (
                     <button
                       key={b.name}
@@ -858,18 +858,18 @@ export function PostRunStudyPCA({ studyId, totalRuns, channel = 'pyro:FID' }: { 
                       onClick={() => setViewBlock(i)}
                       className="rounded-full border px-2 py-0.5 border-[var(--color-border)]"
                       style={vb === i ? { borderColor: 'var(--color-primary)', color: 'var(--color-primary)', fontWeight: 600 } : undefined}
-                      title={b.empty ? 'sem variação entre as corridas — entrou com peso 0' : `peso ${b.weight} · atraso ${b.delay_s} s`}
+                      title={b.empty ? t('sem variação entre as corridas — entrou com peso 0') : t('peso {w} · atraso {d} s', { w: b.weight, d: b.delay_s })}
                     >
                       {b.name}
-                      {b.empty ? ' (vazio)' : ''}
+                      {b.empty ? ` ${t('(vazio)')}` : ''}
                     </button>
                   ))}
                 </div>
               )}
               <PostRunLinesPlot
                 series={xSeries}
-                xLabel="temperatura (°C)"
-                yLabel={data.prep.derivative ? 'derivada (relativa)' : 'sinal tratado (relativo)'}
+                xLabel={t('temperatura (°C)')}
+                yLabel={data.prep.derivative ? t('derivada (relativa)') : t('sinal tratado (relativo)')}
                 height={250}
                 legend={legend}
                 onHover={(key) => setHover(key && key !== '__mean' ? key : null)}
@@ -877,22 +877,22 @@ export function PostRunStudyPCA({ studyId, totalRuns, channel = 'pyro:FID' }: { 
             </Step>
             <Step
               n={2}
-              title="Quanto cada componente explica"
-              note="Cada PC é um novo eixo; o PC1 aponta para onde as corridas mais diferem. Pare onde a barra fica pequena e o loading começa a parecer ruído."
+              title={t('Quanto cada componente explica')}
+              note={t('Cada PC é um novo eixo; o PC1 aponta para onde as corridas mais diferem. Pare onde a barra fica pequena e o loading começa a parecer ruído.')}
             >
               <Explained explained={data.explained} k={k} />
             </Step>
             <Step
               n={3}
-              title="Scores — quem se parece com quem"
-              note="Cada ponto é uma corrida. Perto = curvas parecidas. Réplicas devem ficar juntas; um gradiente ao longo de um eixo é uma propriedade que varia (ex.: a fração). Clique para selecionar (a curva fica em destaque); Ctrl+clique ou Shift+clique somam; arraste um retângulo para pegar várias."
+              title={t('Scores — quem se parece com quem')}
+              note={t('Cada ponto é uma corrida. Perto = curvas parecidas. Réplicas devem ficar juntas; um gradiente ao longo de um eixo é uma propriedade que varia (ex.: a fração). Clique para selecionar (a curva fica em destaque); Ctrl+clique ou Shift+clique somam; arraste um retângulo para pegar várias.')}
             >
               <div className="mb-1 flex items-center gap-2 text-xs">
-                eixo x
+                {t('eixo x')}
                 <select className={`${inputClass} w-20`} value={pcX} onChange={(e) => setPcX(Number(e.target.value))}>
                   {Array.from({ length: k }, (_, i) => <option key={i} value={i}>PC{i + 1}</option>)}
                 </select>
-                eixo y
+                {t('eixo y')}
                 <select className={`${inputClass} w-20`} value={pcY} onChange={(e) => setPcY(Number(e.target.value))}>
                   {Array.from({ length: k }, (_, i) => <option key={i} value={i}>PC{i + 1}</option>)}
                 </select>
@@ -912,8 +912,8 @@ export function PostRunStudyPCA({ studyId, totalRuns, channel = 'pyro:FID' }: { 
             </Step>
             <Step
               n={4}
-              title="Loadings — o porquê, ao longo da temperatura"
-              note="O loading de um PC lido como curva: onde é positivo, as corridas com score alto nesse PC têm MAIS sinal (depois do pré-tratamento); onde é negativo, menos. Um lóbulo positivo num pico e negativo no outro = troca de um material pelo outro. Lóbulos nas laterais de um pico = alargamento."
+              title={t('Loadings — o porquê, ao longo da temperatura')}
+              note={t('O loading de um PC lido como curva: onde é positivo, as corridas com score alto nesse PC têm MAIS sinal (depois do pré-tratamento); onde é negativo, menos. Um lóbulo positivo num pico e negativo no outro = troca de um material pelo outro. Lóbulos nas laterais de um pico = alargamento.')}
             >
               {K > 1 ? (
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -922,7 +922,7 @@ export function PostRunStudyPCA({ studyId, totalRuns, channel = 'pyro:FID' }: { 
                       <span className="text-xs font-medium">{b.name}</span>
                       <PostRunLinesPlot
                         series={[{ key: '__zero', x: [data.grid[0], data.grid[data.grid.length - 1]], y: [0, 0], color: 'var(--color-border)', width: 1 }, ...loadSeriesOf(i)]}
-                        xLabel="temperatura (°C)"
+                        xLabel={t('temperatura (°C)')}
                         yLabel="loading"
                         height={170}
                         legend={i === 0 ? loadSeries.map((s) => ({ label: s.label ?? '', color: s.color })) : undefined}
@@ -933,17 +933,15 @@ export function PostRunStudyPCA({ studyId, totalRuns, channel = 'pyro:FID' }: { 
               ) : (
                 <PostRunLinesPlot
                   series={[{ key: '__zero', x: [data.grid[0], data.grid[data.grid.length - 1]], y: [0, 0], color: 'var(--color-border)', width: 1 }, ...loadSeries]}
-                  xLabel="temperatura (°C)"
-                  yLabel="peso (loading)"
+                  xLabel={t('temperatura (°C)')}
+                  yLabel={t('peso (loading)')}
                   height={250}
                   legend={loadSeries.map((s) => ({ label: s.label ?? '', color: s.color }))}
                 />
               )}
               {K > 1 && (
                 <p className="mt-1 text-[11px] text-[var(--color-text-muted)]">
-                  Um gráfico por detector, mesma escala de peso: o detector em que o loading é grande é o que mais pesa naquele
-                  PC — ex.: PC1 grande no FID e no CO2 e quase zero no SO2 = a diferença entre as corridas está nos
-                  hidrocarbonetos e no CO2, não no enxofre.
+                  {t('Um gráfico por detector, mesma escala de peso: o detector em que o loading é grande é o que mais pesa naquele PC — ex.: PC1 grande no FID e no CO2 e quase zero no SO2 = a diferença entre as corridas está nos hidrocarbonetos e no CO2, não no enxofre.')}
                 </p>
               )}
             </Step>
@@ -951,21 +949,21 @@ export function PostRunStudyPCA({ studyId, totalRuns, channel = 'pyro:FID' }: { 
 
           <Step
             n={5}
-            title="Corridas fora do padrão — T² × Q"
+            title={t('Corridas fora do padrão — T² × Q')}
             note={
               <>
-                <strong>T²</strong> (Hotelling): a corrida está dentro do modelo, mas longe do centro — extrema, porém do mesmo
-                tipo. <strong>Q</strong> (resíduo): ela tem algo que os {k} PCs não descrevem — forma nova, contaminação, pico
-                extra, problema na corrida. As linhas são os limites de 95 %. Investigue antes de excluir: pode ser exatamente
-                o efeito químico interessante.
+                <strong>T²</strong>{' '}
+                {t('(Hotelling): a corrida está dentro do modelo, mas longe do centro — extrema, porém do mesmo tipo.')}{' '}
+                <strong>Q</strong>{' '}
+                {t('(resíduo): ela tem algo que os {k} PCs não descrevem — forma nova, contaminação, pico extra, problema na corrida. As linhas são os limites de 95 %. Investigue antes de excluir: pode ser exatamente o efeito químico interessante.', { k })}
               </>
             }
           >
             <div className="grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
               <PostRunScatterPlot
                 points={outPts}
-                xLabel="T² de Hotelling"
-                yLabel="Q (resíduo)"
+                xLabel={t('T² de Hotelling')}
+                yLabel={t('Q (resíduo)')}
                 xFromData
                 yFromZero
                 hLine={data.q_limit ?? undefined}
@@ -975,7 +973,7 @@ export function PostRunStudyPCA({ studyId, totalRuns, channel = 'pyro:FID' }: { 
               />
               <div className="text-xs">
                 {flagged.length === 0 ? (
-                  <p className="text-[var(--color-text-muted)]">Nenhuma corrida passou dos limites de 95 %.</p>
+                  <p className="text-[var(--color-text-muted)]">{t('Nenhuma corrida passou dos limites de 95 %.')}</p>
                 ) : (
                   <ul className="flex flex-col gap-1">
                     {flagged.map((o) => (
@@ -985,13 +983,15 @@ export function PostRunStudyPCA({ studyId, totalRuns, channel = 'pyro:FID' }: { 
                           <span className="text-[var(--color-text-muted)]">
                             ({o.r.group}) —{' '}
                             {[
-                              data.t2_limit !== null && o.t2 > data.t2_limit ? 'extrema (T²)' : '',
+                              data.t2_limit !== null && o.t2 > data.t2_limit ? t('extrema (T²)') : '',
                               data.q_limit !== null && o.q > data.q_limit
-                                ? `forma diferente (Q)${qBlocksOver(data.runs.indexOf(o.r)).length ? ` — no ${qBlocksOver(data.runs.indexOf(o.r)).join(', ')}` : ''}`
+                                ? qBlocksOver(data.runs.indexOf(o.r)).length
+                                  ? t('forma diferente (Q) — no {detectores}', { detectores: qBlocksOver(data.runs.indexOf(o.r)).join(', ') })
+                                  : t('forma diferente (Q)')
                                 : '',
                             ]
                               .filter(Boolean)
-                              .join(' e ')}
+                              .join(` ${t('e')} `)}
                           </span>
                         </button>
                       </li>
@@ -1002,19 +1002,19 @@ export function PostRunStudyPCA({ studyId, totalRuns, channel = 'pyro:FID' }: { 
                   <p className="mt-2 rounded-lg bg-[var(--color-surface)] px-2 py-1.5 tabular-nums">
                     <span className="font-mono">{stem(runs[pickedIdx].filename)}</span> · {runs[pickedIdx].group}
                     <br />
-                    scores: {data.scores[pickedIdx].map((v, i) => `PC${i + 1} ${f(v, 3)}`).join(' · ')}
+                    {t('scores:')} {data.scores[pickedIdx].map((v, i) => `PC${i + 1} ${f(v, 3)}`).join(' · ')}
                     <br />
                     T² {f(data.t2[pickedIdx])} · Q {f(data.q[pickedIdx], 4)} · Tmax {f(runs[pickedIdx].tmax_c, 0)} °C
-                    {runs[pickedIdx].shift_c ? ` (deslocada ${f(runs[pickedIdx].shift_c, 0)} °C)` : ''}
+                    {runs[pickedIdx].shift_c ? ` ${t('(deslocada {v} °C)', { v: f(runs[pickedIdx].shift_c, 0) })}` : ''}
                     {K > 1 && (
                       <>
                         <br />
-                        Q por detector:{' '}
+                        {t('Q por detector:')}{' '}
                         {data.blocks
                           .map((b, i) => {
                             const lim = data.q_block_limit[i]
                             const q = data.q_block[pickedIdx][i]
-                            return `${b.name} ${f(q, 4)}${lim ? ` (${f(q / lim, 1)}× o limite)` : ''}`
+                            return `${b.name} ${f(q, 4)}${lim ? ` ${t('({v}× o limite)', { v: f(q / lim, 1) })}` : ''}`
                           })
                           .join(' · ')}
                       </>
@@ -1049,8 +1049,8 @@ export function PostRunStudyPLS({ studyId }: { studyId: number }) {
     if (!m || m.error) return []
     const x = m.rmsec.map((_, i) => i + 1)
     return [
-      { key: 'c', x, y: m.rmsec, color: 'var(--color-text-muted)', width: 1.6, dash: '4 3', label: 'RMSEC (treino — sempre cai)' },
-      { key: 'cv', x, y: m.rmsecv, color: 'var(--color-primary)', width: 2.6, label: 'RMSECV (validação cruzada)' },
+      { key: 'c', x, y: m.rmsec, color: 'var(--color-text-muted)', width: 1.6, dash: '4 3', label: t('RMSEC (treino — sempre cai)') },
+      { key: 'cv', x, y: m.rmsecv, color: 'var(--color-primary)', width: 2.6, label: t('RMSECV (validação cruzada)') },
     ]
   }, [m])
 
@@ -1063,7 +1063,7 @@ export function PostRunStudyPLS({ studyId }: { studyId: number }) {
         y: p.y_cv,
         color: color(r),
         id: i,
-        tip: [stem(r.filename), r.group, `esperado ${f(p.y, 3)} · previsto ${f(p.y_cv, 3)} ${unit}`, p.recovery_cv_pct !== null ? `recuperação ${f(p.recovery_cv_pct, 1)} %` : ''],
+        tip: [stem(r.filename), r.group, t('esperado {e} · previsto {p} {u}', { e: f(p.y, 3), p: f(p.y_cv, 3), u: unit }), p.recovery_cv_pct !== null ? t('recuperação {v} %', { v: f(p.recovery_cv_pct, 1) }) : ''],
       }
     })
   }, [m, runs, color, unit])
@@ -1072,7 +1072,7 @@ export function PostRunStudyPLS({ studyId }: { studyId: number }) {
     if (!data || !m || m.error) return []
     return [
       { key: '__zero', x: [data.grid[0], data.grid[data.grid.length - 1]], y: [0, 0], color: 'var(--color-border)', width: 1 },
-      { key: 'b', x: data.grid, y: m.b, color: materialColor(m.material, mats.map((x) => x.material)), width: 2, label: 'vetor de regressão b' },
+      { key: 'b', x: data.grid, y: m.b, color: materialColor(m.material, mats.map((x) => x.material)), width: 2, label: t('vetor de regressão b') },
     ]
   }, [data, m, mats])
 
@@ -1080,23 +1080,23 @@ export function PostRunStudyPLS({ studyId }: { studyId: number }) {
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-end gap-3 text-xs">
         <label className="flex flex-col gap-1 text-[var(--color-text-muted)]">
-          Prever
+          {t('Prever')}
           <select className={`${inputClass} w-44`} value={target} onChange={(e) => setTarget(e.target.value as PlsTarget)}>
-            <option value="mass">massa de cada material (mg)</option>
-            <option value="fraction">fração de cada material (%)</option>
+            <option value="mass">{t('massa de cada material (mg)')}</option>
+            <option value="fraction">{t('fração de cada material (%)')}</option>
           </select>
         </label>
         <label className="flex flex-col gap-1 text-[var(--color-text-muted)]">
-          Validação cruzada
+          {t('Validação cruzada')}
           <select className={`${inputClass} w-60`} value={cv} onChange={(e) => setCv(e.target.value as PlsCv)}>
-            <option value="composicao">deixa uma composição de fora (honesta)</option>
-            <option value="corrida">deixa uma corrida de fora (otimista)</option>
+            <option value="composicao">{t('deixa uma composição de fora (honesta)')}</option>
+            <option value="corrida">{t('deixa uma corrida de fora (otimista)')}</option>
           </select>
         </label>
         <label className="flex flex-col gap-1 text-[var(--color-text-muted)]">
-          Variáveis latentes
+          {t('Variáveis latentes')}
           <select className={`${inputClass} w-28`} value={nLv ?? 'auto'} onChange={(e) => setNLv(e.target.value === 'auto' ? null : Number(e.target.value))}>
-            <option value="auto">automático</option>
+            <option value="auto">{t('automático')}</option>
             {[1, 2, 3, 4, 5, 6, 7, 8].map((v) => (
               <option key={v} value={v}>
                 {v}
@@ -1106,9 +1106,9 @@ export function PostRunStudyPLS({ studyId }: { studyId: number }) {
         </label>
       </div>
       <div className="flex flex-wrap items-end gap-3">
-        <PrepControls value={prep} onChange={setPrep} autoNormLabel="automática (nenhuma p/ massa; área p/ fração)" />
+        <PrepControls value={prep} onChange={setPrep} autoNormLabel={t('automática (nenhuma p/ massa; área p/ fração)')} />
         <button type="button" className={btnPrimaryClass} onClick={() => void run()} disabled={busy}>
-          {busy ? 'Ajustando os modelos…' : 'Calcular a PLS'}
+          {busy ? t('Ajustando os modelos…') : t('Calcular a PLS')}
         </button>
       </div>
       {error && <p className="text-xs text-[var(--color-danger,#c0392b)]">{error}</p>}
@@ -1118,8 +1118,8 @@ export function PostRunStudyPLS({ studyId }: { studyId: number }) {
           <MatrixLine prep={data.prep} n={data.runs.length} />
           {(data.excluded.length > 0 || data.errors.length > 0) && (
             <p className="text-[11px] text-[var(--color-warning,#b26a00)]">
-              {data.excluded.length > 0 && `Sem composição completa (fora da PLS): ${data.excluded.map(stem).join(', ')}. `}
-              {data.errors.length > 0 && `Atenção: ${data.errors.join('; ')}`}
+              {data.excluded.length > 0 && `${t('Sem composição completa (fora da PLS): {lista}.', { lista: data.excluded.map(stem).join(', ') })} `}
+              {data.errors.length > 0 && t('Atenção: {lista}', { lista: data.errors.join('; ') })}
             </p>
           )}
 
@@ -1157,11 +1157,11 @@ export function PostRunStudyPLS({ studyId }: { studyId: number }) {
             <>
               <div className="flex flex-wrap gap-2 text-xs tabular-nums">
                 {[
-                  ['variáveis latentes', String(m.n_lv)],
+                  [t('variáveis latentes'), String(m.n_lv)],
                   ['RMSECV', `${f(m.rmsecv[m.n_lv - 1], 3)} ${unit}`],
-                  ['Q² (validação)', f(m.q2, 3)],
-                  ['R² (calibração)', f(m.r2_cal, 4)],
-                  ['recuperação nas misturas (validação)', m.rmse_recovery_mix_pct !== null ? `RMSE ${f(m.rmse_recovery_mix_pct, 1)} %` : '—'],
+                  [t('Q² (validação)'), f(m.q2, 3)],
+                  [t('R² (calibração)'), f(m.r2_cal, 4)],
+                  [t('recuperação nas misturas (validação)'), m.rmse_recovery_mix_pct !== null ? `RMSE ${f(m.rmse_recovery_mix_pct, 1)} %` : '—'],
                 ].map(([a, b]) => (
                   <div key={a} className="rounded-xl border px-3 py-1.5 border-[var(--color-border)] bg-[var(--color-bg)]">
                     <div className="text-[11px] text-[var(--color-text-muted)]">{a}</div>
@@ -1174,19 +1174,21 @@ export function PostRunStudyPLS({ studyId }: { studyId: number }) {
               <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
                 <Step
                   n={1}
-                  title="Quantas variáveis latentes?"
+                  title={t('Quantas variáveis latentes?')}
                   note={
                     <>
-                      O erro no treino (RMSEC) sempre cai com mais LVs — o modelo vai decorando. O que vale é o da validação
-                      cruzada (RMSECV): {cv === 'composicao' ? 'cada composição, com todas as réplicas, é prevista por um modelo feito sem ela' : 'cada corrida é prevista por um modelo feito sem ela — as réplicas dela continuam no treino, por isso é otimista'}.
-                      Automático = a menor quantidade com RMSECV até 5 % acima do mínimo.
+                      {t('O erro no treino (RMSEC) sempre cai com mais LVs — o modelo vai decorando. O que vale é o da validação cruzada (RMSECV):')}{' '}
+                      {cv === 'composicao'
+                        ? t('cada composição, com todas as réplicas, é prevista por um modelo feito sem ela.')
+                        : t('cada corrida é prevista por um modelo feito sem ela — as réplicas dela continuam no treino, por isso é otimista.')}{' '}
+                      {t('Automático = a menor quantidade com RMSECV até 5 % acima do mínimo.')}
                     </>
                   }
                 >
                   <PostRunLinesPlot
                     series={lvSeries}
-                    xLabel="número de variáveis latentes"
-                    yLabel={`erro (${unit})`}
+                    xLabel={t('número de variáveis latentes')}
+                    yLabel={t('erro ({u})', { u: unit })}
                     height={230}
                     vLines={[{ x: m.n_lv, label: `${m.n_lv} LV` }]}
                     legend={lvSeries.map((s) => ({ label: s.label ?? '', color: s.color, dash: s.dash }))}
@@ -1194,35 +1196,35 @@ export function PostRunStudyPLS({ studyId }: { studyId: number }) {
                 </Step>
                 <Step
                   n={2}
-                  title="Previsto × esperado (validação cruzada)"
-                  note="Cada ponto é uma corrida prevista por um modelo que não a viu. Na diagonal = acerto. Lembre: a PLS não extrapola — uma composição nos extremos (ex.: o puro) prevista sem ela no treino costuma errar mais."
+                  title={t('Previsto × esperado (validação cruzada)')}
+                  note={t('Cada ponto é uma corrida prevista por um modelo que não a viu. Na diagonal = acerto. Lembre: a PLS não extrapola — uma composição nos extremos (ex.: o puro) prevista sem ela no treino costuma errar mais.')}
                 >
-                  <PostRunScatterPlot points={predPts} xLabel={`esperado (${unit})`} yLabel={`previsto (${unit})`} line={(x) => x} lineDash="5 4" height={260} legend={legend} />
+                  <PostRunScatterPlot points={predPts} xLabel={t('esperado ({u})', { u: unit })} yLabel={t('previsto ({u})', { u: unit })} line={(x) => x} lineDash="5 4" height={260} legend={legend} />
                 </Step>
                 <Step
                   n={3}
-                  title="Onde a PLS olha — vetor b e VIP"
-                  note="b: previsão = Σ (sinal em cada temperatura × b) + constante. Positivo onde mais sinal → mais deste material; negativo onde mais sinal → menos. VIP > 1 (eixo da direita) = temperatura importante. Se b tiver picos onde não há sinal químico, o modelo está aprendendo ruído."
+                  title={t('Onde a PLS olha — vetor b e VIP')}
+                  note={t('b: previsão = Σ (sinal em cada temperatura × b) + constante. Positivo onde mais sinal → mais deste material; negativo onde mais sinal → menos. VIP > 1 (eixo da direita) = temperatura importante. Se b tiver picos onde não há sinal químico, o modelo está aprendendo ruído.')}
                 >
                   <PostRunLinesPlot
                     series={bSeries}
-                    xLabel="temperatura (°C)"
+                    xLabel={t('temperatura (°C)')}
                     yLabel="b"
                     height={250}
                     y2={{ x: data.grid, y: m.vip, label: 'VIP', color: 'var(--color-text-muted)' }}
                     legend={[{ label: 'b', color: bSeries[1]?.color ?? '' }, { label: 'VIP', color: 'var(--color-text-muted)' }]}
                   />
                 </Step>
-                <Step n={4} title="Corrida a corrida">
+                <Step n={4} title={t('Corrida a corrida')}>
                   <div className="max-h-[260px] overflow-auto">
                     <table className="w-full text-left text-xs tabular-nums">
                       <thead className="sticky top-0 bg-[var(--color-bg)] text-[var(--color-text-muted)]">
                         <tr>
-                          <th className="py-1 pr-2">Corrida</th>
-                          <th className="py-1 pr-2">Composição</th>
-                          <th className="py-1 pr-2">Esperado</th>
-                          <th className="py-1 pr-2">Previsto</th>
-                          <th className="py-1 pr-2">Recuperação</th>
+                          <th className="py-1 pr-2">{t('Corrida')}</th>
+                          <th className="py-1 pr-2">{t('Composição')}</th>
+                          <th className="py-1 pr-2">{t('Esperado')}</th>
+                          <th className="py-1 pr-2">{t('Previsto')}</th>
+                          <th className="py-1 pr-2">{t('Recuperação')}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1244,10 +1246,7 @@ export function PostRunStudyPLS({ studyId }: { studyId: number }) {
                 </Step>
               </div>
               <p className="text-[11px] text-[var(--color-text-muted)]">
-                Recuperação = previsto (validação cruzada) ÷ esperado — o mesmo critério da deconvolução, para comparar. A PLS
-                aprende a mistura como ela é (inclusive a interação entre os materiais), mas só vale dentro das composições da
-                calibração: {data.n_groups} grupos de validação neste estudo. Para um resultado publicável, confirme com corridas
-                independentes, que não entraram em nenhum modelo.
+                {t('Recuperação = previsto (validação cruzada) ÷ esperado — o mesmo critério da deconvolução, para comparar. A PLS aprende a mistura como ela é (inclusive a interação entre os materiais), mas só vale dentro das composições da calibração: {n} grupos de validação neste estudo. Para um resultado publicável, confirme com corridas independentes, que não entraram em nenhum modelo.', { n: data.n_groups })}
               </p>
             </>
           )}

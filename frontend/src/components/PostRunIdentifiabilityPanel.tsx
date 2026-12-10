@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { t } from '@horun/design-system'
 import { ApiError } from '../api/client'
 import { identifiabilityApi, type BootstrapResult, type DeconvMethod, type IdentifiabilityResult } from '../api/postrun'
 import { materialColor } from '../lib/postrunColors'
@@ -31,7 +32,7 @@ export function PostRunIdentifiabilityPanel({ studyId, method }: { studyId: numb
     try {
       setData(await identifiabilityApi.run(studyId, method))
     } catch (err) {
-      setMessage(err instanceof ApiError ? err.message : 'Erro no diagnóstico')
+      setMessage(err instanceof ApiError ? err.message : t('Erro no diagnóstico'))
     } finally {
       setBusy(false)
     }
@@ -44,7 +45,7 @@ export function PostRunIdentifiabilityPanel({ studyId, method }: { studyId: numb
     try {
       setBoot(await identifiabilityApi.bootstrap(studyId, token, method, nBoot))
     } catch (err) {
-      setMessage(err instanceof ApiError ? err.message : 'Erro no bootstrap')
+      setMessage(err instanceof ApiError ? err.message : t('Erro no bootstrap'))
     } finally {
       setBusy(false)
     }
@@ -57,10 +58,10 @@ export function PostRunIdentifiabilityPanel({ studyId, method }: { studyId: numb
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className={btnPrimaryClass} disabled={busy} onClick={() => void run()}>
-          Diagnosticar
+          {t('Diagnosticar')}
         </button>
         <label className="flex items-center gap-1.5 text-xs text-[var(--color-text-muted)]">
-          reamostragens do bootstrap
+          {t('reamostragens do bootstrap')}
           <select className={inputInlineClass} value={nBoot} onChange={(e) => setNBoot(Number(e.target.value))}>
             {[50, 100, 200].map((n) => (
               <option key={n} value={n}>
@@ -69,7 +70,7 @@ export function PostRunIdentifiabilityPanel({ studyId, method }: { studyId: numb
             ))}
           </select>
         </label>
-        {busy && <span className="text-xs text-[var(--color-text-muted)]">calculando…</span>}
+        {busy && <span className="text-xs text-[var(--color-text-muted)]">{t('calculando…')}</span>}
         {message && <span className="text-xs text-[var(--color-danger)]">{message}</span>}
       </div>
 
@@ -82,17 +83,17 @@ export function PostRunIdentifiabilityPanel({ studyId, method }: { studyId: numb
               ))}
             </ul>
           ) : (
-            <p className="text-xs text-[var(--color-status-ready)]">Nenhum par com |ρ| &gt; 0,9: as áreas de cada material estão bem determinadas.</p>
+            <p className="text-xs text-[var(--color-status-ready)]">{t('Nenhum par com |ρ| > 0,9: as áreas de cada material estão bem determinadas.')}</p>
           )}
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="text-xs text-[var(--color-text-muted)]">
                 <tr>
-                  <th className="py-1 pr-3">Mistura</th>
-                  <th className="py-1 pr-3">Par</th>
-                  <th className="py-1 pr-3" title="correlação entre as áreas dos dois materiais no ajuste">ρ áreas</th>
-                  <th className="py-1 pr-3">Recuperação de cada</th>
-                  <th className="py-1 pr-3">Recuperação da soma</th>
+                  <th className="py-1 pr-3">{t('Mistura')}</th>
+                  <th className="py-1 pr-3">{t('Par')}</th>
+                  <th className="py-1 pr-3" title={t('correlação entre as áreas dos dois materiais no ajuste')}>{t('ρ áreas')}</th>
+                  <th className="py-1 pr-3">{t('Recuperação de cada')}</th>
+                  <th className="py-1 pr-3">{t('Recuperação da soma')}</th>
                   <th />
                 </tr>
               </thead>
@@ -140,16 +141,16 @@ export function PostRunIdentifiabilityPanel({ studyId, method }: { studyId: numb
         <div className="grid grid-cols-1 gap-3 rounded-xl bg-[var(--color-surface)] p-3 lg:grid-cols-2">
           <div className="flex flex-col gap-2 text-sm">
             <div className="text-xs text-[var(--color-text-muted)]">
-              Bootstrap dos resíduos (em blocos) — <span className="font-mono">{boot.filename.replace(/\.[A-Za-z]00$/i, '')}</span>:{' '}
-              {boot.n_ok} reajustes{boot.n_failed ? `, ${boot.n_failed} falharam` : ''}
+              {t('Bootstrap dos resíduos (em blocos) —')} <span className="font-mono">{boot.filename.replace(/\.[A-Za-z]00$/i, '')}</span>:{' '}
+              {boot.n_failed ? t('{n} reajustes, {f} falharam', { n: boot.n_ok, f: boot.n_failed }) : t('{n} reajustes', { n: boot.n_ok })}
             </div>
             <table className="w-full text-left text-sm">
               <thead className="text-xs text-[var(--color-text-muted)]">
                 <tr>
                   <th className="py-1 pr-3">Material</th>
-                  <th className="py-1 pr-3">Massa (mg)</th>
-                  <th className="py-1 pr-3">IC 95 %</th>
-                  <th className="py-1 pr-3">dp recuperação</th>
+                  <th className="py-1 pr-3">{t('Massa (mg)')}</th>
+                  <th className="py-1 pr-3">{t('IC 95 %')}</th>
+                  <th className="py-1 pr-3">{t('dp recuperação')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -173,16 +174,16 @@ export function PostRunIdentifiabilityPanel({ studyId, method }: { studyId: numb
             </table>
             {boot.pairs.map((p) => (
               <p key={`${p.a}${p.b}`} className="text-xs">
-                {p.a} × {p.b}: ρ das massas = <strong style={{ color: rhoColor(p.rho ?? 0) }}>{p.rho?.toFixed(3) ?? '—'}</strong>; CV{' '}
-                {p.a} {pct(p.a_cv_pct)}, {p.b} {pct(p.b_cv_pct)}, <strong>soma {pct(p.sum_cv_pct)}</strong>
+                {t('{a} × {b}: ρ das massas =', { a: p.a, b: p.b })} <strong style={{ color: rhoColor(p.rho ?? 0) }}>{p.rho?.toFixed(3) ?? '—'}</strong>; CV{' '}
+                {p.a} {pct(p.a_cv_pct)}, {p.b} {pct(p.b_cv_pct)}, <strong>{t('soma {v}', { v: pct(p.sum_cv_pct) })}</strong>
               </p>
             ))}
           </div>
           {worst && boot.samples[worst.a] && boot.samples[worst.b] && (
             <PostRunScatterPlot
               points={boot.samples[worst.a].map((x, i) => ({ x, y: boot.samples[worst.b][i], color: 'var(--color-primary)' }))}
-              xLabel={`${worst.a} encontrado (mg)`}
-              yLabel={`${worst.b} encontrado (mg)`}
+              xLabel={t('{material} encontrado (mg)', { material: worst.a })}
+              yLabel={t('{material} encontrado (mg)', { material: worst.b })}
               height={260}
               xFromData
             />

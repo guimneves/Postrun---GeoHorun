@@ -9,6 +9,8 @@
  * esse valor, sem depender do incremento automático.
  */
 
+import { t } from '@horun/design-system'
+
 export interface ParsedWeighRow {
   line: number // 1-based, útil pra apontar erro de digitação
   crucible: number
@@ -63,12 +65,12 @@ export function parseWeighTable(text: string): ParsedWeighTable {
     const massText = (cols[1] ?? '').trim()
 
     if (!massText) {
-      errors.push(`Linha ${lineNumber}: sem massa na 2ª coluna.`)
+      errors.push(t('Linha {line}: sem massa na 2ª coluna.', { line: lineNumber }))
       return
     }
     const mass = parseMassNumber(massText)
     if (mass === null) {
-      errors.push(`Linha ${lineNumber}: massa "${massText}" não é um número válido.`)
+      errors.push(t('Linha {line}: massa "{mass}" não é um número válido.', { line: lineNumber, mass: massText }))
       return
     }
 
@@ -76,19 +78,19 @@ export function parseWeighTable(text: string): ParsedWeighTable {
     if (posText) {
       const parsed = Number.parseInt(posText, 10)
       if (!Number.isInteger(parsed)) {
-        errors.push(`Linha ${lineNumber}: posição "${posText}" não é um número inteiro válido.`)
+        errors.push(t('Linha {line}: posição "{pos}" não é um número inteiro válido.', { line: lineNumber, pos: posText }))
         return
       }
       crucible = parsed
     } else if (nextPos !== null) {
       crucible = nextPos
     } else {
-      errors.push(`Linha ${lineNumber}: informe a posição inicial na 1ª coluna da primeira linha.`)
+      errors.push(t('Linha {line}: informe a posição inicial na 1ª coluna da primeira linha.', { line: lineNumber }))
       return
     }
 
     if (crucible < 1 || crucible > 48) {
-      errors.push(`Linha ${lineNumber}: posição ${crucible} fora do intervalo 1–48.`)
+      errors.push(t('Linha {line}: posição {pos} fora do intervalo 1–48.', { line: lineNumber, pos: crucible }))
       nextPos = crucible + 1
       return
     }

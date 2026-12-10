@@ -1,6 +1,7 @@
 // Regra explícita ao lado dos campos que viram nome de análise (nome/código
 // da biblioteca, "extra"): `. , / \ : ;` são proibidos — o RockSeven
 // Supervisor rejeita. Em vermelho quando o valor digitado tem algum deles.
+import { t, fillNodes } from '@horun/design-system'
 import { FORBIDDEN_NAME_CHARS_TEXT, forbiddenChars } from '../lib/rockevalName'
 
 export function RockEvalNameHint({ value }: { value: string | null | undefined }) {
@@ -8,14 +9,16 @@ export function RockEvalNameHint({ value }: { value: string | null | undefined }
   if (found.length > 0) {
     return (
       <span role="alert" className="block text-xs font-normal text-[var(--color-danger)]">
-        Remova {found.map((c) => `"${c}"`).join(' ')} — o RockSeven Supervisor não aceita{' '}
-        <code>{FORBIDDEN_NAME_CHARS_TEXT}</code> no nome.
+        {fillNodes(t('Remova {found} — o RockSeven Supervisor não aceita {chars} no nome.'), {
+          found: found.map((c) => `"${c}"`).join(' '),
+          chars: <code>{FORBIDDEN_NAME_CHARS_TEXT}</code>,
+        })}
       </span>
     )
   }
   return (
     <span className="block text-xs font-normal text-[var(--color-text-dim)]">
-      Sem <code>{FORBIDDEN_NAME_CHARS_TEXT}</code> (o RockSeven Supervisor não aceita).
+      {fillNodes(t('Sem {chars} (o RockSeven Supervisor não aceita).'), { chars: <code>{FORBIDDEN_NAME_CHARS_TEXT}</code> })}
     </span>
   )
 }
@@ -29,8 +32,8 @@ export function RockEvalNameWarning({ value }: { value: string | null | undefine
     <span
       className="ml-1 cursor-help text-xs"
       style={{ color: '#d97706' }}
-      title={`Tem ${found.join(' ')} — o RockSeven Supervisor rejeita esses caracteres. Edite o nome/código.`}
-      aria-label="nome com caracteres que o RockSeven Supervisor rejeita"
+      title={t('Tem {chars} — o RockSeven Supervisor rejeita esses caracteres. Edite o nome/código.', { chars: found.join(' ') })}
+      aria-label={t('nome com caracteres que o RockSeven Supervisor rejeita')}
     >
       ⚠
     </span>

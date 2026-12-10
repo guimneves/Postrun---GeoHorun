@@ -1,4 +1,5 @@
 import { useRef, useState, type ReactNode } from 'react'
+import { t } from '@horun/design-system'
 import { exportFigure, type FigureFormat } from '../lib/figureExport'
 
 /** Envolve um gráfico SVG com o botão de exportar para publicação (F5):
@@ -16,7 +17,7 @@ export function ExportFigure({ name, children, className = '' }: { name: string;
     try {
       await exportFigure(svg, name, format)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'falha ao exportar')
+      setError(err instanceof Error ? err.message : t('falha ao exportar'))
     }
   }
 
@@ -27,18 +28,18 @@ export function ExportFigure({ name, children, className = '' }: { name: string;
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
-          title="exportar a figura para publicação (SVG vetorial ou PNG 300 dpi)"
+          title={t('exportar a figura para publicação (SVG vetorial ou PNG 300 dpi)')}
           className="rounded-md border border-[var(--color-border)] bg-[var(--color-bg-elevated)] px-2 py-0.5 text-[11px] font-medium text-[var(--color-text-muted)] shadow-[var(--shadow-xs)] hover:text-[var(--color-primary)]"
         >
-          ⤓ figura
+          {t('⤓ figura')}
         </button>
         {open && (
           <div className="absolute right-0 z-10 mt-1 flex w-56 flex-col rounded-lg border border-[var(--color-border)] bg-[var(--color-bg-elevated)] p-1 text-xs shadow-[var(--shadow-card)]">
             {(
               [
-                ['svg', 'SVG (vetorial)'],
-                ['png-col', 'PNG 300 dpi — 1 coluna (1063 px)'],
-                ['png-page', 'PNG 300 dpi — página inteira (2244 px)'],
+                ['svg', t('SVG (vetorial)')],
+                ['png-col', t('PNG 300 dpi — 1 coluna (1063 px)')],
+                ['png-page', t('PNG 300 dpi — página inteira (2244 px)')],
               ] as const
             ).map(([f, label]) => (
               <button key={f} type="button" className="rounded px-2 py-1.5 text-left hover:bg-[var(--color-surface)]" onClick={() => void go(f)}>

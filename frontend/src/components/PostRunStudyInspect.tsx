@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { t } from '@horun/design-system'
 import { postrunApi, type DeconvMethod, type DeconvResult, type RecoveryReport } from '../api/postrun'
 import { materialColor } from '../lib/postrunColors'
 import { overlaySeriesOf, shapeSeriesOf } from '../lib/postrunShape'
@@ -65,7 +66,7 @@ export function PostRunStudyInspect({ report, method }: { report: RecoveryReport
                   key={r.token}
                   type="button"
                   onClick={() => setToken(r.token)}
-                  title={`${stem(r.filename)}${flagged ? ' — pico no limite da tolerância' : ''}`}
+                  title={flagged ? t('{arquivo} — pico no limite da tolerância', { arquivo: stem(r.filename) }) : stem(r.filename)}
                   className="rounded-full border px-2 py-0.5 text-[11px] tabular-nums border-[var(--color-border)] hover:bg-[var(--color-surface)]"
                   style={token === r.token ? { borderColor: 'var(--color-primary)', boxShadow: '0 0 0 1px var(--color-primary)' } : undefined}
                 >
@@ -80,7 +81,7 @@ export function PostRunStudyInspect({ report, method }: { report: RecoveryReport
           </div>
         ))}
         <p className="text-[11px] text-[var(--color-text-muted)]">
-          Cada botão é uma réplica (número do arquivo · recuperação total). ⚠ = algum pico ficou no limite da tolerância de largura.
+          {t('Cada botão é uma réplica (número do arquivo · recuperação total). ⚠ = algum pico ficou no limite da tolerância de largura.')}
         </p>
       </div>
 
@@ -90,19 +91,19 @@ export function PostRunStudyInspect({ report, method }: { report: RecoveryReport
             <span className="font-mono text-sm">{stem(run.filename)}</span>
             <span className="text-xs text-[var(--color-text-muted)]">
               {run.composition_text} · {run.mass_mg.toFixed(3)} mg · R² {run.r2.toFixed(4)}
-              {tol !== undefined && method === 'molde' && ` · tolerância de largura ±${tol} %`}
+              {tol !== undefined && method === 'molde' && t(' · tolerância de largura ±{tol} %', { tol })}
             </span>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="text-[var(--color-text-muted)]">
                 <tr>
-                  <th className="py-1 pr-3">Componente</th>
-                  <th className="py-1 pr-3">Recuperação</th>
+                  <th className="py-1 pr-3">{t('Componente')}</th>
+                  <th className="py-1 pr-3">{t('Recuperação')}</th>
                   <th className="py-1 pr-3">ΔTmax</th>
-                  <th className="py-1 pr-3">Δlargura</th>
-                  {method === 'molde' && <th className="py-1 pr-3">Largura ½ altura puro → mistura</th>}
-                  <th className="py-1 pr-3">Avisos</th>
+                  <th className="py-1 pr-3">{t('Δlargura')}</th>
+                  {method === 'molde' && <th className="py-1 pr-3">{t('Largura ½ altura puro → mistura')}</th>}
+                  <th className="py-1 pr-3">{t('Avisos')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -122,7 +123,7 @@ export function PostRunStudyInspect({ report, method }: { report: RecoveryReport
                       <td className="py-1 pr-3 tabular-nums">{signed(m.delta_mu_c, '°C')}</td>
                       <td className="py-1 pr-3 tabular-nums">
                         {signed(m.delta_width_pct, '%')}
-                        {pk?.at_bound && <span className="ml-1 text-[#eda100]" title="no limite da tolerância">⚠ limite</span>}
+                        {pk?.at_bound && <span className="ml-1 text-[#eda100]" title={t('no limite da tolerância')}>⚠ {t('limite')}</span>}
                       </td>
                       {method === 'molde' && (
                         <td className="py-1 pr-3 tabular-nums">
@@ -138,47 +139,44 @@ export function PostRunStudyInspect({ report, method }: { report: RecoveryReport
           </div>
           {run.materials.some((m) => m.flags.some((f) => f.includes('limite'))) && (
             <p className="mt-2 text-[11px] text-[var(--color-warning,#b26a00)]">
-              Pico no limite: o ajuste queria alargar mais do que a tolerância permite — o Δlargura mostrado é o teto, não o
-              alargamento real. Compare os gráficos abaixo: se o componente alarga dos dois lados em todas as réplicas, é
-              interação; se só uma cauda cresce, ele está puxando sinal do vizinho ou da linha de base.
+              {t('Pico no limite: o ajuste queria alargar mais do que a tolerância permite — o Δlargura mostrado é o teto, não o alargamento real. Compare os gráficos abaixo: se o componente alarga dos dois lados em todas as réplicas, é interação; se só uma cauda cresce, ele está puxando sinal do vizinho ou da linha de base.')}
             </p>
           )}
 
-          {loading && <p className="mt-2 text-xs text-[var(--color-text-muted)]">Carregando a deconvolução…</p>}
-          {!loading && !result && <p className="mt-2 text-xs text-[var(--color-text-muted)]">Sem deconvolução salva neste método.</p>}
+          {loading && <p className="mt-2 text-xs text-[var(--color-text-muted)]">{t('Carregando a deconvolução…')}</p>}
+          {!loading && !result && <p className="mt-2 text-xs text-[var(--color-text-muted)]">{t('Sem deconvolução salva neste método.')}</p>}
           {result && (
             <div className="mt-3 grid grid-cols-1 gap-4 xl:grid-cols-2">
               <div>
                 <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-xs font-medium">Corrida e componentes</span>
+                  <span className="text-xs font-medium">{t('Corrida e componentes')}</span>
                   {method === 'molde' && (
                     <label className="flex items-center gap-1 text-[11px] text-[var(--color-text-muted)]">
                       <input type="checkbox" checked={showPure} onChange={(e) => setShowPure(e.target.checked)} />
-                      molde do puro (pontilhado, mesma área)
+                      {t('molde do puro (pontilhado, mesma área)')}
                     </label>
                   )}
                 </div>
-                <PostRunLinesPlot series={overlay} xLabel="temperatura (°C)" yLabel="sinal − linha de base" height={260} legend={legend} />
+                <PostRunLinesPlot series={overlay} xLabel={t('temperatura (°C)')} yLabel={t('sinal − linha de base')} height={260} legend={legend} />
               </div>
               {shape.length > 0 ? (
                 <div>
-                  <span className="mb-1 block text-xs font-medium">Forma (cada curva ÷ a própria altura, centrada no máximo)</span>
+                  <span className="mb-1 block text-xs font-medium">{t('Forma (cada curva ÷ a própria altura, centrada no máximo)')}</span>
                   <PostRunLinesPlot
                     series={shape}
-                    xLabel="temperatura em relação ao máximo (°C)"
-                    yLabel="sinal ÷ altura"
+                    xLabel={t('temperatura em relação ao máximo (°C)')}
+                    yLabel={t('sinal ÷ altura')}
                     height={260}
-                    vLines={[{ x: 0, label: 'máximo' }]}
-                    legend={[...legend, { label: 'puro', color: 'var(--color-text-muted)', dash: '2 3' }]}
+                    vLines={[{ x: 0, label: t('máximo') }]}
+                    legend={[...legend, { label: t('puro'), color: 'var(--color-text-muted)', dash: '2 3' }]}
                   />
                   <p className="mt-1 text-[11px] text-[var(--color-text-muted)]">
-                    Pontilhado = molde do puro; cheio = o componente na mistura. Os dois lados alargando por igual = a dilatação
-                    uniforme do modelo vale; só um lado = a mistura mudou a forma.
+                    {t('Pontilhado = molde do puro; cheio = o componente na mistura. Os dois lados alargando por igual = a dilatação uniforme do modelo vale; só um lado = a mistura mudou a forma.')}
                   </p>
                 </div>
               ) : (
                 <p className="self-center text-xs text-[var(--color-text-muted)]">
-                  O gráfico de forma é do método Molde (compara com o molde do puro).
+                  {t('O gráfico de forma é do método Molde (compara com o molde do puro).')}
                 </p>
               )}
             </div>

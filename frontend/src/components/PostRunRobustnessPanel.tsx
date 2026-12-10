@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { t } from '@horun/design-system'
 import { ApiError } from '../api/client'
 import { postrunApi, robustnessApi, type AnalysisSummary, type DeconvReference, type RobustnessResult } from '../api/postrun'
 import { materialColor } from '../lib/postrunColors'
@@ -42,7 +43,7 @@ export function PostRunRobustnessPanel({
     try {
       setData(await robustnessApi.run(studyId, material, alt))
     } catch (err) {
-      setMessage(err instanceof ApiError ? err.message : 'Erro ao calcular a robustez')
+      setMessage(err instanceof ApiError ? err.message : t('Erro ao calcular a robustez'))
     } finally {
       setBusy(false)
     }
@@ -67,18 +68,18 @@ export function PostRunRobustnessPanel({
           </select>
         </label>
         <label className="flex flex-col gap-1">
-          Comparar com outro molde (opcional)
+          {t('Comparar com outro molde (opcional)')}
           <select className={inputInlineClass} value={alt ?? ''} onChange={(e) => setAlt(e.target.value ? Number(e.target.value) : null)}>
-            <option value="">— nenhum —</option>
+            <option value="">{t('— nenhum —')}</option>
             {refs.map((r) => (
               <option key={r.id} value={r.id}>
-                {r.name} · {r.n_runs} corrida(s) · {r.cycle_label}
+                {t('{nome} · {n} corrida(s) · {ciclo}', { nome: r.name, n: r.n_runs, ciclo: r.cycle_label })}
               </option>
             ))}
           </select>
         </label>
         <button type="button" className={btnPrimaryClass} disabled={busy || !material} onClick={() => void run()}>
-          {busy ? 'Refazendo os moldes…' : 'Calcular a robustez'}
+          {busy ? t('Refazendo os moldes…') : t('Calcular a robustez')}
         </button>
         {message && <span className="text-[var(--color-danger)]">{message}</span>}
       </div>
@@ -95,20 +96,20 @@ export function PostRunRobustnessPanel({
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
             <div className="rounded-xl bg-[var(--color-surface)] p-3 text-sm">
               <div className="text-xs text-[var(--color-text-muted)]">
-                Molde {data.reference_name} · {data.n_template_runs} corrida(s) · {data.n_pures} puro(s) · {data.n_mixtures} mistura(s)
+                {t('Molde {nome} · {nr} corrida(s) · {np} puro(s) · {nm} mistura(s)', { nome: data.reference_name, nr: data.n_template_runs, np: data.n_pures, nm: data.n_mixtures })}
               </div>
               <div className="mt-1 flex flex-wrap gap-x-6 gap-y-1">
                 <span>
-                  recuperação de {data.material}:{' '}
+                  {t('recuperação de {material}:', { material: data.material })}{' '}
                   <strong style={{ color: recoveryColor(data.baseline_recovery) }}>{pct(data.baseline_recovery)}</strong>
                 </span>
-                <span title="desvio-padrão da recuperação média entre os moldes deixa-uma-corrida-de-fora">
-                  efeito do molde (dp): <strong>{data.template_sd_recovery != null ? `${data.template_sd_recovery.toFixed(2)} p.p.` : '—'}</strong>
+                <span title={t('desvio-padrão da recuperação média entre os moldes deixa-uma-corrida-de-fora')}>
+                  {t('efeito do molde (dp):')} <strong>{data.template_sd_recovery != null ? t('{v} p.p.', { v: data.template_sd_recovery.toFixed(2) }) : '—'}</strong>
                 </span>
               </div>
               {recs.length > 0 && (
                 <div className="mt-3 flex flex-col gap-1">
-                  <span className="text-xs text-[var(--color-text-muted)]">deixando de fora…</span>
+                  <span className="text-xs text-[var(--color-text-muted)]">{t('deixando de fora…')}</span>
                   {data.loro.map((l) => (
                     <div key={l.left_out} className="flex items-center gap-2 text-xs">
                       <span className="w-48 truncate font-mono" title={l.filename}>{l.filename.replace(/\.[A-Za-z]00$/i, '')}</span>
@@ -127,25 +128,25 @@ export function PostRunRobustnessPanel({
                       )}
                     </div>
                   ))}
-                  <span className="text-[10px] text-[var(--color-text-dim)]">traço preto = com o molde completo</span>
+                  <span className="text-[10px] text-[var(--color-text-dim)]">{t('traço preto = com o molde completo')}</span>
                 </div>
               )}
             </div>
 
             {data.compare && (
               <div className="rounded-xl bg-[var(--color-surface)] p-3 text-sm">
-                <div className="text-xs text-[var(--color-text-muted)]">Comparação com o molde {data.compare.name}</div>
+                <div className="text-xs text-[var(--color-text-muted)]">{t('Comparação com o molde {nome}', { nome: data.compare.name })}</div>
                 <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-sm">
-                  <dt className="text-[var(--color-text-muted)]">correlação das formas</dt>
+                  <dt className="text-[var(--color-text-muted)]">{t('correlação das formas')}</dt>
                   <dd className="tabular-nums">{data.compare.correlation?.toFixed(4) ?? '—'}</dd>
-                  <dt className="text-[var(--color-text-muted)]">distância L2</dt>
+                  <dt className="text-[var(--color-text-muted)]">{t('distância L2')}</dt>
                   <dd className="tabular-nums">{data.compare.l2 != null ? `${fmtNum(data.compare.l2)} (${pct(data.compare.l2_rel_pct)})` : '—'}</dd>
-                  <dt className="text-[var(--color-text-muted)]">posição do máximo</dt>
+                  <dt className="text-[var(--color-text-muted)]">{t('posição do máximo')}</dt>
                   <dd className="tabular-nums">{data.compare.max_c_diff != null ? `${data.compare.max_c_diff >= 0 ? '+' : ''}${data.compare.max_c_diff.toFixed(1)} °C` : '—'}</dd>
-                  <dt className="text-[var(--color-text-muted)]">recuperação com ele</dt>
+                  <dt className="text-[var(--color-text-muted)]">{t('recuperação com ele')}</dt>
                   <dd className="tabular-nums">
                     {pct(data.compare.recovery_mean)}
-                    {data.compare.delta_recovery != null && ` (${data.compare.delta_recovery >= 0 ? '+' : ''}${data.compare.delta_recovery.toFixed(1)} p.p.)`}
+                    {data.compare.delta_recovery != null && ` (${t('{v} p.p.', { v: `${data.compare.delta_recovery >= 0 ? '+' : ''}${data.compare.delta_recovery.toFixed(1)}` })})`}
                   </dd>
                 </dl>
               </div>
@@ -157,12 +158,12 @@ export function PostRunRobustnessPanel({
               <table className="w-full text-left text-sm">
                 <thead className="text-xs text-[var(--color-text-muted)]">
                   <tr>
-                    <th className="py-1 pr-3">Mistura</th>
-                    <th className="py-1 pr-3">{data.material} encontrado (mg)</th>
-                    <th className="py-1 pr-3">u ajuste</th>
-                    <th className="py-1 pr-3">u molde</th>
-                    <th className="py-1 pr-3">U95 combinada</th>
-                    <th className="py-1 pr-3">parte do molde</th>
+                    <th className="py-1 pr-3">{t('Mistura')}</th>
+                    <th className="py-1 pr-3">{t('{material} encontrado (mg)', { material: data.material })}</th>
+                    <th className="py-1 pr-3">{t('u ajuste')}</th>
+                    <th className="py-1 pr-3">{t('u molde')}</th>
+                    <th className="py-1 pr-3">{t('U95 combinada')}</th>
+                    <th className="py-1 pr-3">{t('parte do molde')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -179,8 +180,7 @@ export function PostRunRobustnessPanel({
                 </tbody>
               </table>
               <p className="mt-1 text-[11px] text-[var(--color-text-muted)]">
-                u² = u_ajuste² + u_molde²; u_ajuste = U95 da curva ÷ 2; u_molde = desvio da massa encontrada entre os moldes
-                deixa-uma-corrida-de-fora; "parte do molde" = u_molde² ÷ u².
+                {t('u² = u_ajuste² + u_molde²; u_ajuste = U95 da curva ÷ 2; u_molde = desvio da massa encontrada entre os moldes deixa-uma-corrida-de-fora; "parte do molde" = u_molde² ÷ u².')}
               </p>
             </div>
           )}

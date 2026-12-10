@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { t } from '@horun/design-system'
 import type { AnalysisDetail } from '../api/postrun'
 import { PostRunLinesPlot } from './PostRunLinesPlot'
 
@@ -55,12 +56,12 @@ export function PostRunPyrogramPlot({
     }
     return {
       series: [{ key: 'sinal', x, y, color, width: 1.5 }],
-      ramp: { x: rx, y: ry, label: 'temperatura (°C)', color: 'var(--color-text-muted)' },
+      ramp: { x: rx, y: ry, label: t('temperatura (°C)'), color: 'var(--color-text-muted)' },
     }
   }, [c, channel, spp, color])
 
   if (!c?.channels[channel]?.length)
-    return <p className="text-sm text-[var(--color-text-muted)]">Esta análise não tem {title}.</p>
+    return <p className="text-sm text-[var(--color-text-muted)]">{t('Esta análise não tem {title}.', { title })}</p>
 
   return (
     <div className="flex flex-col gap-2 rounded-2xl border p-4 border-[var(--color-border)] bg-[var(--color-bg-elevated)] shadow-[var(--shadow-card)]">
@@ -68,13 +69,13 @@ export function PostRunPyrogramPlot({
         <span className="font-semibold">{title}</span>
         <label className="ml-auto flex items-center gap-1 text-xs text-[var(--color-text-muted)]">
           <input type="checkbox" checked={showRamp} onChange={(e) => toggleRamp(e.target.checked)} />
-          rampa de temperatura
+          {t('rampa de temperatura')}
         </label>
       </div>
       <PostRunLinesPlot
         series={series}
-        xLabel="tempo (s)"
-        yLabel="intensidade"
+        xLabel={t('tempo (s)')}
+        yLabel={t('intensidade')}
         height={300}
         y2={showRamp ? ramp : undefined}
       />

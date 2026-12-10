@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { getLocale, t, fillNodes } from '@horun/design-system'
 import { agentApi, type AgentDevice, type EnrollCode } from '../api/agent'
 import { ApiError } from '../api/client'
 import { btnClass } from '../ui/classes'
@@ -9,14 +10,14 @@ import { IconClose } from '../ui/icons'
 const ONLINE_WINDOW_MS = 120_000
 
 function formatDateTime(value: string | null): string {
-  return value ? new Date(value).toLocaleString('pt-BR') : '—'
+  return value ? new Date(value).toLocaleString(getLocale()) : '—'
 }
 
 function deviceState(d: AgentDevice): { label: string; color: string } {
-  if (d.revoked_at) return { label: 'revogado', color: 'var(--color-text-dim)' }
+  if (d.revoked_at) return { label: t('revogado'), color: 'var(--color-text-dim)' }
   if (d.last_seen_at && Date.now() - new Date(d.last_seen_at).getTime() < ONLINE_WINDOW_MS)
-    return { label: 'conectado', color: 'var(--color-status-ready)' }
-  return { label: 'sem sinal', color: 'var(--color-warning)' }
+    return { label: t('conectado'), color: 'var(--color-status-ready)' }
+  return { label: t('sem sinal'), color: 'var(--color-warning)' }
 }
 
 /** Administração do Agente Horun no GeoHorun (veio do Painel do RE7S): gerar o
@@ -36,7 +37,7 @@ export function AgentPanel({ agentMode, onClose }: { agentMode: boolean; onClose
         setDevices(list)
         setError(null)
       })
-      .catch((err) => setError(err instanceof ApiError ? err.message : 'Erro ao listar as instalações do agente'))
+      .catch((err) => setError(err instanceof ApiError ? err.message : t('Erro ao listar as instalações do agente')))
   }
 
   useEffect(() => {
@@ -56,21 +57,20 @@ export function AgentPanel({ agentMode, onClose }: { agentMode: boolean; onClose
     agentApi
       .createEnrollCode()
       .then(setCode)
-      .catch((err) => setError(err instanceof ApiError ? err.message : 'Erro ao gerar o código'))
+      .catch((err) => setError(err instanceof ApiError ? err.message : t('Erro ao gerar o código')))
       .finally(() => setBusy(false))
   }
 
   function revoke(d: AgentDevice) {
     const ok = window.confirm(
-      `Revogar a instalação "${d.device_name}"? O agente desse PC para de receber tarefas do GeoHorun na hora; ` +
-        'para voltar, é preciso gerar um código novo e enrolar de novo.',
+      t('Revogar a instalação "{name}"? O agente desse PC para de receber tarefas do GeoHorun na hora; para voltar, é preciso gerar um código novo e enrolar de novo.', { name: d.device_name }),
     )
     if (!ok) return
     setBusy(true)
     agentApi
       .revokeDevice(d.id)
       .then(refresh)
-      .catch((err) => setError(err instanceof ApiError ? err.message : 'Erro ao revogar'))
+      .catch((err) => setError(err instanceof ApiError ? err.message : t('Erro ao revogar')))
       .finally(() => setBusy(false))
   }
 
@@ -85,54 +85,60 @@ export function AgentPanel({ agentMode, onClose }: { agentMode: boolean; onClose
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Agente Horun"
+        aria-label={t('Agente Horun')}
         className="flex w-full max-w-3xl flex-col gap-4 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-elevated)] p-5 shadow-[var(--shadow-card)]"
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-base font-semibold">Agente Horun · PC do Rock-Eval</h2>
+            <h2 className="text-base font-semibold">{t('Agente Horun · PC do Rock-Eval')}</h2>
             <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
               {agentMode
-                ? 'Os .B00 e o standard.ini são lidos pelo Agente (pastas "jobs" e "data" do config.json).'
-                : 'Modo agente desligado (POSTRUN_AGENT_MODE): os arquivos vêm de uma pasta local.'}
+                ? t('Os .B00 e o standard.ini são lidos pelo Agente (pastas "jobs" e "data" do config.json).')
+                : t('Modo agente desligado (POSTRUN_AGENT_MODE): os arquivos vêm de uma pasta local.')}
             </p>
           </div>
-          <button type="button" className={btnClass} onClick={onClose} aria-label="fechar">
+          <button type="button" className={btnClass} onClick={onClose} aria-label={t('fechar')}>
             <IconClose size={15} />
           </button>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[var(--color-surface)] p-3 text-sm">
-          <span className="text-[var(--color-text-muted)]">Instalação nova ou reinstalação do Agente:</span>
+          <span className="text-[var(--color-text-muted)]">{t('Instalação nova ou reinstalação do Agente:')}</span>
           <button type="button" className={btnClass} onClick={generateCode} disabled={busy}>
-            Gerar código de instalação
+            {t('Gerar código de instalação')}
           </button>
         </div>
 
         {code && (
           <div className="rounded-xl border border-[var(--color-primary)] p-3 text-sm">
             <div>
-              Código: <code className="select-all text-base font-semibold tracking-widest">{code.code}</code>
+              {fillNodes(t('Código: {code}'), { code: <code className="select-all text-base font-semibold tracking-widest">{code.code}</code> })}
               {code.expires_at && (
                 <span className="ml-2 text-xs text-[var(--color-text-muted)]">
-                  vale até {formatDateTime(code.expires_at)}, uso único
+                  {t('vale até {date}, uso único', { date: formatDateTime(code.expires_at) })}
                 </span>
               )}
             </div>
             <p className="mt-1 text-xs text-[var(--color-text-muted)]">
-              No PC do equipamento, no <code>config.json</code> do agente: no bloco do GeoHorun em{' '}
-              <code>servers</code> (url <code>http://&lt;servidor&gt;:8003</code>), ponha o código em{' '}
-              <code>enroll_code</code> e reinicie o agente — ele troca o código por um token permanente.
+              {fillNodes(
+                t('No PC do equipamento, no {config} do agente: no bloco do GeoHorun em {servers} (url {url}), ponha o código em {enroll} e reinicie o agente — ele troca o código por um token permanente.'),
+                {
+                  config: <code>config.json</code>,
+                  servers: <code>servers</code>,
+                  url: <code>{t('http://<servidor>:8003')}</code>,
+                  enroll: <code>enroll_code</code>,
+                },
+              )}
             </p>
           </div>
         )}
 
         {error && <p className="text-sm text-[var(--color-danger)]">{error}</p>}
 
-        {devices === null && !error && <p className="text-xs text-[var(--color-text-muted)]">carregando…</p>}
+        {devices === null && !error && <p className="text-xs text-[var(--color-text-muted)]">{t('carregando…')}</p>}
         {devices !== null && active.length === 0 && (
           <p className="text-sm text-[var(--color-text-muted)]">
-            Nenhuma instalação ativa. Gere um código e enrole o agente no PC do equipamento.
+            {t('Nenhuma instalação ativa. Gere um código e enrole o agente no PC do equipamento.')}
           </p>
         )}
 
@@ -141,11 +147,11 @@ export function AgentPanel({ agentMode, onClose }: { agentMode: boolean; onClose
             <table className="w-full text-left text-sm">
               <thead className="text-xs text-[var(--color-text-muted)]">
                 <tr>
-                  <th className="p-2 font-medium">Instalação</th>
-                  <th className="p-2 font-medium">Estado</th>
-                  <th className="p-2 font-medium">Visto por último</th>
-                  <th className="p-2 font-medium">Versão</th>
-                  <th className="p-2 font-medium">Enrolado em</th>
+                  <th className="p-2 font-medium">{t('Instalação')}</th>
+                  <th className="p-2 font-medium">{t('Estado')}</th>
+                  <th className="p-2 font-medium">{t('Visto por último')}</th>
+                  <th className="p-2 font-medium">{t('Versão')}</th>
+                  <th className="p-2 font-medium">{t('Enrolado em')}</th>
                   <th className="p-2" />
                 </tr>
               </thead>
@@ -166,7 +172,7 @@ export function AgentPanel({ agentMode, onClose }: { agentMode: boolean; onClose
                         </span>
                       </td>
                       <td className="whitespace-nowrap p-2">{formatDateTime(d.last_seen_at)}</td>
-                      <td className="p-2">{d.agent_version ?? 'antiga (< 0.3)'}</td>
+                      <td className="p-2">{d.agent_version ?? t('antiga (< 0.3)')}</td>
                       <td className="whitespace-nowrap p-2">{formatDateTime(d.enrolled_at)}</td>
                       <td className="p-2 text-right">
                         {!d.revoked_at && (
@@ -176,7 +182,7 @@ export function AgentPanel({ agentMode, onClose }: { agentMode: boolean; onClose
                             onClick={() => revoke(d)}
                             disabled={busy}
                           >
-                            revogar
+                            {t('revogar')}
                           </button>
                         )}
                       </td>

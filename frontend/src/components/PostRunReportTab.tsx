@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { t } from '@horun/design-system'
 import { ApiError } from '../api/client'
 import { METHOD_LABEL, postrunApi, type DeconvMethod, type RecoveryReport, type ReportStat, type SavedCurve } from '../api/postrun'
 import { materialColor } from '../lib/postrunColors'
@@ -88,7 +89,7 @@ export function PostRunReportTab({
       setReport(await postrunApi.recoveryReport(req()))
       void reloadCurves()
     } catch (err) {
-      setMessage(err instanceof ApiError ? err.message : 'Erro ao gerar o relatório')
+      setMessage(err instanceof ApiError ? err.message : t('Erro ao gerar o relatório'))
     } finally {
       setBusy(false)
     }
@@ -105,7 +106,7 @@ export function PostRunReportTab({
       a.click()
       URL.revokeObjectURL(url)
     } catch (err) {
-      setMessage(err instanceof ApiError ? err.message : 'Erro ao gerar o Excel')
+      setMessage(err instanceof ApiError ? err.message : t('Erro ao gerar o Excel'))
     } finally {
       setBusy(false)
     }
@@ -141,7 +142,7 @@ export function PostRunReportTab({
       .map((m) => ({
         x: 100 * (m.fraction as number), y: m.delta_width_pct.mean as number, yErr: m.delta_width_pct.sd ?? undefined,
         color: colorOf(m.material), hollow: atLimit(g.key, m.material),
-        title: `${g.key} — ${m.material}: ${signed(m.delta_width_pct, '%')}${atLimit(g.key, m.material) ? ' · no limite da tolerância' : ''}`,
+        title: `${g.key} — ${m.material}: ${signed(m.delta_width_pct, '%')}${atLimit(g.key, m.material) ? ` · ${t('no limite da tolerância')}` : ''}`,
       })),
   )
   // faixa natural: média ± 2 desvios da dilatação entre as corridas puras de cada material
@@ -192,7 +193,7 @@ export function PostRunReportTab({
         if (!raw) continue
         const v = parseMassNumber(raw)
         if (v === null || v <= 0) {
-          setMessage(`${run.filename.replace(/\.[A-Za-z]00$/i, '')}: "${raw}" não é uma massa válida para ${mat}`)
+          setMessage(t('{arquivo}: "{valor}" não é uma massa válida para {material}', { arquivo: run.filename.replace(/\.[A-Za-z]00$/i, ''), valor: raw, material: mat }))
           return
         }
         parts.push(`${mat} ${v}`)
@@ -207,7 +208,7 @@ export function PostRunReportTab({
       setMassEdits({})
       setReport(await postrunApi.recoveryReport(req()))
     } catch (err) {
-      setMessage(err instanceof ApiError ? err.message : 'Erro ao salvar as massas reais')
+      setMessage(err instanceof ApiError ? err.message : t('Erro ao salvar as massas reais'))
     } finally {
       setBusy(false)
     }
@@ -217,9 +218,9 @@ export function PostRunReportTab({
     <div className="flex flex-col gap-3">
       <div className={cardClass}>
         <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-semibold">Recuperação e interferência por mistura</h2>
+          <h2 className="font-semibold">{t('Recuperação e interferência por mistura')}</h2>
           {!methodProp && (
-            <div className="flex gap-1 rounded-full border p-0.5 text-xs border-[var(--color-border)]" role="tablist" aria-label="método">
+            <div className="flex gap-1 rounded-full border p-0.5 text-xs border-[var(--color-border)]" role="tablist" aria-label={t('método')}>
               {(['gauss', 'molde'] as const).map((m) => (
                 <button
                   key={m}
@@ -240,11 +241,14 @@ export function PostRunReportTab({
           )}
         </div>
         <p className="mb-3 text-xs text-[var(--color-text-muted)]">
-          Método: <strong>{METHOD_LABEL[method]}</strong> — usa as deconvoluções por {method === 'molde' ? 'molde' : 'gaussiana'}{' '}
-          salvas das {tokens.length} análises abertas e, para cada componente, a curva do mesmo método (a mais recente do
-          ciclo, ou a escolhida abaixo). Réplicas = análises com a mesma composição (nominal, do nome). Recuperação = massa
-          pela curva ÷ massa esperada: a <strong>massa real pesada</strong> de cada polímero, quando informada na sub-aba
-          Réplicas; senão, fração nominal × massa da corrida.{!embedded && ' O passo a passo (referências, ajuste e curvas) fica na aba Deconvolução.'}
+          {t('Método:')} <strong>{METHOD_LABEL[method]}</strong> —{' '}
+          {method === 'molde'
+            ? t('usa as deconvoluções por molde salvas das {n} análises abertas e, para cada componente, a curva do mesmo método (a mais recente do ciclo, ou a escolhida abaixo).', { n: tokens.length })
+            : t('usa as deconvoluções por gaussiana salvas das {n} análises abertas e, para cada componente, a curva do mesmo método (a mais recente do ciclo, ou a escolhida abaixo).', { n: tokens.length })}{' '}
+          {t('Réplicas = análises com a mesma composição (nominal, do nome). Recuperação = massa pela curva ÷ massa esperada: a')}{' '}
+          <strong>{t('massa real pesada')}</strong>{' '}
+          {t('de cada polímero, quando informada na sub-aba Réplicas; senão, fração nominal × massa da corrida.')}
+          {!embedded && ` ${t('O passo a passo (referências, ajuste e curvas) fica na aba Deconvolução.')}`}
         </p>
         {materials.length > 0 && (
           <div className="mb-3 grid grid-cols-1 gap-2 md:grid-cols-3">
@@ -252,7 +256,7 @@ export function PostRunReportTab({
               const options = curves.filter((c) => c.component === mat)
               return (
                 <label key={mat} className="flex flex-col gap-1 text-xs text-[var(--color-text-muted)]">
-                  Curva de {mat}
+                  {t('Curva de {material}', { material: mat })}
                   <select
                     className={inputClass}
                     value={overrides[mat] ?? ''}
@@ -265,7 +269,7 @@ export function PostRunReportTab({
                       })
                     }
                   >
-                    <option value="">{options.length ? 'a mais recente do ciclo (automático)' : `— nenhuma curva por ${method === 'molde' ? 'molde' : 'gaussiana'} —`}</option>
+                    <option value="">{options.length ? t('a mais recente do ciclo (automático)') : method === 'molde' ? t('— nenhuma curva por molde —') : t('— nenhuma curva por gaussiana —')}</option>
                     {options.map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.name} (R² {c.fit?.r2.toFixed(4)})
@@ -279,34 +283,35 @@ export function PostRunReportTab({
         )}
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" className={btnPrimaryClass} onClick={() => void generate()} disabled={busy || tokens.length === 0}>
-            Gerar relatório
+            {t('Gerar relatório')}
           </button>
           <button type="button" className={btnClass} onClick={() => void downloadXlsx()} disabled={busy || tokens.length === 0}>
-            Baixar Excel
+            {t('Baixar Excel')}
           </button>
           <button
             type="button"
             className={btnClass}
             onClick={() => void downloadXlsx(true)}
             disabled={busy || tokens.length === 0}
-            title="só valores, sem negrito, cores nem larguras — para tabelas de artigo"
+            title={t('só valores, sem negrito, cores nem larguras — para tabelas de artigo')}
           >
-            Excel para publicação
+            {t('Excel para publicação')}
           </button>
-          {tokens.length === 0 && <span className="text-xs text-[var(--color-text-muted)]">Abra as análises na aba Análises.</span>}
+          {tokens.length === 0 && <span className="text-xs text-[var(--color-text-muted)]">{t('Abra as análises na aba Análises.')}</span>}
           {message && <span className="text-xs text-[var(--color-danger)]">{message}</span>}
         </div>
         {report && (report.missing_curves.length > 0 || report.skipped.length > 0) && (
           <div className="mt-2 text-xs text-[var(--color-warning,#b26a00)]">
             {report.missing_curves.length > 0 && (
               <p>
-                Sem curva por {method === 'molde' ? 'molde' : 'gaussiana'} para: {report.missing_curves.join(', ')} — crie no passo 3 da
-                aba Deconvolução.
+                {method === 'molde'
+                  ? t('Sem curva por molde para: {lista} — crie no passo 3 da aba Deconvolução.', { lista: report.missing_curves.join(', ') })
+                  : t('Sem curva por gaussiana para: {lista} — crie no passo 3 da aba Deconvolução.', { lista: report.missing_curves.join(', ') })}
               </p>
             )}
             {report.skipped.length > 0 && (
               <p>
-                Fora do relatório: {report.skipped.length} análise(s) — {Array.from(new Set(report.skipped.map((s) => s.reason))).join('; ')}.
+                {t('Fora do relatório: {n} análise(s) — {motivos}.', { n: report.skipped.length, motivos: Array.from(new Set(report.skipped.map((s) => s.reason))).join('; ') })}
               </p>
             )}
           </div>
@@ -318,10 +323,10 @@ export function PostRunReportTab({
           {/* recuperação em destaque (22/10/2026) */}
           <div className={cardClass}>
             <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-              <h3 className="font-semibold">Recuperação</h3>
+              <h3 className="font-semibold">{t('Recuperação')}</h3>
               <span className="text-[11px] text-[var(--color-text-muted)]">
-                média ± desvio das réplicas · <span style={{ color: recoveryColor(100) }}>■</span> até ±5 % de 100{' '}
-                <span style={{ color: recoveryColor(108) }}>■</span> até ±10 % <span style={{ color: recoveryColor(150) }}>■</span> além
+                {t('média ± desvio das réplicas ·')} <span style={{ color: recoveryColor(100) }}>■</span> {t('até ±5 % de 100')}{' '}
+                <span style={{ color: recoveryColor(108) }}>■</span> {t('até ±10 %')} <span style={{ color: recoveryColor(150) }}>■</span> {t('além')}
               </span>
             </div>
             <div className="grid grid-cols-1 gap-4 2xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
@@ -332,11 +337,11 @@ export function PostRunReportTab({
             </div>
           </div>
           <div className={cardClass}>
-            <div className="mb-2 flex flex-wrap items-center gap-1 rounded-full border p-0.5 text-xs self-start border-[var(--color-border)] w-fit" role="tablist" aria-label="Médias ou réplicas">
+            <div className="mb-2 flex flex-wrap items-center gap-1 rounded-full border p-0.5 text-xs self-start border-[var(--color-border)] w-fit" role="tablist" aria-label={t('Médias ou réplicas')}>
               {(
                 [
-                  ['medias', 'Médias por composição'],
-                  ['replicas', `Réplicas (${report.runs.length})`],
+                  ['medias', t('Médias por composição')],
+                  ['replicas', t('Réplicas ({n})', { n: report.runs.length })],
                 ] as const
               ).map(([k, label]) => (
                 <button
@@ -358,21 +363,21 @@ export function PostRunReportTab({
             {view === 'replicas' && (
               <div className="overflow-x-auto">
                 <p className="mb-2 text-xs text-[var(--color-text-muted)]">
-                  Cada réplica (análise independente). Em <strong>Massa real</strong>, a massa pesada de cada polímero na mistura
-                  (mg) — a esperada passa a ser essa massa, e a fração real aparece ao lado da nominal. Para muitas réplicas,
-                  use <strong>Colar do Excel</strong>.
+                  {t('Cada réplica (análise independente). Em')} <strong>{t('Massa real')}</strong>
+                  {t(', a massa pesada de cada polímero na mistura (mg) — a esperada passa a ser essa massa, e a fração real aparece ao lado da nominal. Para muitas réplicas, use')}{' '}
+                  <strong>{t('Colar do Excel')}</strong>.
                 </p>
                 {mixRuns.length > 0 && (
                   <div className="mb-3 flex flex-col gap-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <button type="button" className={btnClass} onClick={() => setPasteOpen((v) => !v)}>
-                        {pasteOpen ? 'Fechar colagem' : 'Colar do Excel'}
+                        {pasteOpen ? t('Fechar colagem') : t('Colar do Excel')}
                       </button>
                       <button type="button" className={btnClass} onClick={downloadMassTemplate}>
-                        Baixar modelo (.csv)
+                        {t('Baixar modelo (.csv)')}
                       </button>
                       <span className="text-[11px] text-[var(--color-text-muted)]">
-                        o modelo traz uma linha por réplica e uma coluna por polímero — preencha no Excel e cole aqui
+                        {t('o modelo traz uma linha por réplica e uma coluna por polímero — preencha no Excel e cole aqui')}
                       </span>
                     </div>
                     {pasteOpen && (
@@ -381,17 +386,15 @@ export function PostRunReportTab({
                           className={`${inputClass} h-32 font-mono text-xs`}
                           value={pasteText}
                           onChange={(e) => setPasteText(e.target.value)}
-                          placeholder={'Amostra\tPEAD\tPS\n' + mixRuns.slice(0, 2).map((r) => `${r.filename.replace(/\.[A-Za-z]00$/i, '')}\t1,012\t0,998`).join('\n')}
-                          aria-label="Massas reais coladas do Excel"
+                          placeholder={t('Amostra') + '\tPEAD\tPS\n' + mixRuns.slice(0, 2).map((r) => `${r.filename.replace(/\.[A-Za-z]00$/i, '')}\t1,012\t0,998`).join('\n')}
+                          aria-label={t('Massas reais coladas do Excel')}
                         />
                         <span className="text-[11px] text-[var(--color-text-muted)]">
-                          Copie do Excel as colunas Amostra + uma por polímero, com o cabeçalho. A amostra pode ser o nome do
-                          arquivo ou um trecho único dele. Sem a coluna Amostra, as linhas seguem a ordem da tabela abaixo.
-                          Os valores entram nas caixas — confira e clique em salvar.
+                          {t('Copie do Excel as colunas Amostra + uma por polímero, com o cabeçalho. A amostra pode ser o nome do arquivo ou um trecho único dele. Sem a coluna Amostra, as linhas seguem a ordem da tabela abaixo. Os valores entram nas caixas — confira e clique em salvar.')}
                         </span>
                         <div className="flex gap-2">
                           <button type="button" className={btnPrimaryClass} onClick={applyPaste} disabled={!pasteText.trim()}>
-                            Preencher as caixas
+                            {t('Preencher as caixas')}
                           </button>
                         </div>
                         {pasteErrors.length > 0 && (
@@ -406,26 +409,26 @@ export function PostRunReportTab({
                 <table className="w-full text-left text-xs">
                   <thead className="text-[var(--color-text-muted)]">
                     <tr>
-                      <th className="py-1 pr-3">Réplica</th>
-                      <th className="py-1 pr-3">Massa (mg)</th>
-                      <th className="py-1 pr-3">Componente</th>
-                      <th className="py-1 pr-3">Massa real (mg)</th>
-                      <th className="py-1 pr-3">Fração nominal → real</th>
-                      <th className="py-1 pr-3">Esperada (mg)</th>
-                      <th className="py-1 pr-3">Encontrada (mg)</th>
-                      <th className="py-1 pr-3">Recuperação</th>
+                      <th className="py-1 pr-3">{t('Réplica')}</th>
+                      <th className="py-1 pr-3">{t('Massa (mg)')}</th>
+                      <th className="py-1 pr-3">{t('Componente')}</th>
+                      <th className="py-1 pr-3">{t('Massa real (mg)')}</th>
+                      <th className="py-1 pr-3">{t('Fração nominal → real')}</th>
+                      <th className="py-1 pr-3">{t('Esperada (mg)')}</th>
+                      <th className="py-1 pr-3">{t('Encontrada (mg)')}</th>
+                      <th className="py-1 pr-3">{t('Recuperação')}</th>
                       <th className="py-1 pr-3">ΔTmax</th>
-                      <th className="py-1 pr-3">Δlargura</th>
-                      <th className="py-1 pr-3">Rec. total</th>
+                      <th className="py-1 pr-3">{t('Δlargura')}</th>
+                      <th className="py-1 pr-3">{t('Rec. total')}</th>
                       <th className="py-1 pr-3">R²</th>
-                      <th className="py-1 pr-3">Avisos</th>
+                      <th className="py-1 pr-3">{t('Avisos')}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {runsByGroup.map(({ key, runs }) => [
                       <tr key={`h|${key}`} className="border-t-2 border-[var(--color-border)]">
                         <td colSpan={13} className="pt-2 pb-1 font-semibold text-[var(--color-text)]">
-                          {key} · {runs.length} réplica(s)
+                          {key} · {t('{n} réplica(s)', { n: runs.length })}
                         </td>
                       </tr>,
                       ...runs.flatMap((r) =>
@@ -454,7 +457,7 @@ export function PostRunReportTab({
                                     const v = e.target.value
                                     setMassEdits((prev) => ({ ...prev, [r.token]: { ...(prev[r.token] ?? {}), [m.material]: v } }))
                                   }}
-                                  aria-label={`Massa real de ${m.material} em ${r.filename}`}
+                                  aria-label={t('Massa real de {material} em {arquivo}', { material: m.material, arquivo: r.filename })}
                                 />
                               ) : (
                                 <span className="text-[var(--color-text-dim)]">—</span>
@@ -466,7 +469,7 @@ export function PostRunReportTab({
                             </td>
                             <td className="py-1 pr-3 tabular-nums" title={m.expected_source}>
                               {m.expected_mg !== null ? m.expected_mg.toFixed(3) : '—'}
-                              {m.expected_source === 'massa real pesada' && <span className="text-[10px] text-[var(--color-text-dim)]"> real</span>}
+                              {m.expected_source === 'massa real pesada' && <span className="text-[10px] text-[var(--color-text-dim)]"> {t('real')}</span>}
                             </td>
                             <td className="py-1 pr-3 tabular-nums">
                               {m.found_mg !== null ? `${m.found_mg.toFixed(3)} ± ${(m.U95_mg ?? NaN).toFixed(3)}` : '—'}
@@ -480,7 +483,7 @@ export function PostRunReportTab({
                                   {r.total_recovery_pct !== null ? `${r.total_recovery_pct.toFixed(1)} %` : '—'}
                                   {r.polyolefins_recovery_pct != null && (
                                     <span className="block text-[10px] text-[var(--color-text-muted)]" title={POLY_HELP}>
-                                      poliolefinas {r.polyolefins_recovery_pct.toFixed(1)} %
+                                      {t('poliolefinas {v} %', { v: r.polyolefins_recovery_pct.toFixed(1) })}
                                     </span>
                                   )}
                                 </td>
@@ -496,14 +499,18 @@ export function PostRunReportTab({
                 </table>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <button type="button" className={btnPrimaryClass} onClick={() => void saveMasses()} disabled={busy || nEdited === 0}>
-                    Salvar massas reais e recalcular{nEdited ? ` (${nEdited} réplica${nEdited > 1 ? 's' : ''})` : ''}
+                    {nEdited === 0
+                      ? t('Salvar massas reais e recalcular')
+                      : nEdited === 1
+                        ? t('Salvar massas reais e recalcular (1 réplica)')
+                        : t('Salvar massas reais e recalcular ({n} réplicas)', { n: nEdited })}
                   </button>
                   {nEdited > 0 && (
                     <button type="button" className={btnClass} onClick={() => setMassEdits({})} disabled={busy}>
-                      Descartar
+                      {t('Descartar')}
                     </button>
                   )}
-                  <span className="text-[11px] text-[var(--color-text-muted)]">caixas vazias = volta à fração nominal × massa da corrida</span>
+                  <span className="text-[11px] text-[var(--color-text-muted)]">{t('caixas vazias = volta à fração nominal × massa da corrida')}</span>
                 </div>
               </div>
             )}
@@ -511,24 +518,24 @@ export function PostRunReportTab({
               <table className="w-full text-left text-sm">
                 <thead className="text-[var(--color-text-muted)]">
                   <tr>
-                    <th className="py-1 pr-3">Mistura</th>
-                    <th className="py-1 pr-3">Réplicas</th>
-                    <th className="py-1 pr-3">Componente</th>
-                    <th className="py-1 pr-3">Esperada (mg)</th>
-                    <th className="py-1 pr-3">Encontrada (mg)</th>
-                    <th className="py-1 pr-3">Recuperação</th>
+                    <th className="py-1 pr-3">{t('Mistura')}</th>
+                    <th className="py-1 pr-3">{t('Réplicas')}</th>
+                    <th className="py-1 pr-3">{t('Componente')}</th>
+                    <th className="py-1 pr-3">{t('Esperada (mg)')}</th>
+                    <th className="py-1 pr-3">{t('Encontrada (mg)')}</th>
+                    <th className="py-1 pr-3">{t('Recuperação')}</th>
                     <th className="py-1 pr-3">ΔTmax</th>
-                    <th className="py-1 pr-3">Δlargura</th>
+                    <th className="py-1 pr-3">{t('Δlargura')}</th>
                     {anyPoly && (
                       <th className="py-1 pr-3" title={POLY_HELP}>
-                        Poliolefinas somadas
+                        {t('Poliolefinas somadas')}
                       </th>
                     )}
                     <th className="py-1 pr-3" title={TOTAL_HELP}>
-                      Recuperação total
-                      <span className="block text-[10px] font-normal text-[var(--color-text-dim)]">Σ encontrada ÷ pesada</span>
+                      {t('Recuperação total')}
+                      <span className="block text-[10px] font-normal text-[var(--color-text-dim)]">{t('Σ encontrada ÷ pesada')}</span>
                     </th>
-                    <th className="py-1 pr-3">R² mín.</th>
+                    <th className="py-1 pr-3">{t('R² mín.')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -541,14 +548,14 @@ export function PostRunReportTab({
                               {g.key}
                               {g.key.endsWith('(sem proporção)') && (
                                 <span className="block text-[10px] font-normal text-[#b26a00]">
-                                  só a massa encontrada — a recuperação precisa da proporção (clique na composição da corrida)
+                                  {t('só a massa encontrada — a recuperação precisa da proporção (clique na composição da corrida)')}
                                 </span>
                               )}
                             </td>
                             <td className="py-1 pr-3 align-top" rowSpan={g.materials.length}>
                               {g.n_runs}
                               {g.n_runs_with_warnings > 0 && (
-                                <span className="block text-[10px] text-[var(--color-warning,#b26a00)]">{g.n_runs_with_warnings} com aviso</span>
+                                <span className="block text-[10px] text-[var(--color-warning,#b26a00)]">{t('{n} com aviso', { n: g.n_runs_with_warnings })}</span>
                               )}
                             </td>
                           </>
@@ -605,26 +612,24 @@ export function PostRunReportTab({
           {recPoints.length > 0 && (
             <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 2xl:grid-cols-3">
               <div className={cardClass}>
-                <h3 className="font-semibold">Recuperação × fração do componente</h3>
-                <p className="mb-1 text-xs text-[var(--color-text-muted)]">Média ± desvio das réplicas · linha tracejada = 100 %</p>
-                <PostRunScatterPlot points={recPoints} xLabel="Fração do componente na mistura (%)" yLabel="Recuperação (%)" hLine={100} legend={legend} height={260} />
+                <h3 className="font-semibold">{t('Recuperação × fração do componente')}</h3>
+                <p className="mb-1 text-xs text-[var(--color-text-muted)]">{t('Média ± desvio das réplicas · linha tracejada = 100 %')}</p>
+                <PostRunScatterPlot points={recPoints} xLabel={t('Fração do componente na mistura (%)')} yLabel={t('Recuperação (%)')} hLine={100} legend={legend} height={260} />
               </div>
               <div className={cardClass}>
-                <h3 className="font-semibold">ΔTmax × fração do componente</h3>
-                <p className="mb-1 text-xs text-[var(--color-text-muted)]">Deslocamento do pico em relação ao material puro · linha = sem deslocamento</p>
-                <PostRunScatterPlot points={dTPoints} xLabel="Fração do componente na mistura (%)" yLabel="ΔTmax (°C)" hLine={0} legend={legend} height={260} />
+                <h3 className="font-semibold">{t('ΔTmax × fração do componente')}</h3>
+                <p className="mb-1 text-xs text-[var(--color-text-muted)]">{t('Deslocamento do pico em relação ao material puro · linha = sem deslocamento')}</p>
+                <PostRunScatterPlot points={dTPoints} xLabel={t('Fração do componente na mistura (%)')} yLabel="ΔTmax (°C)" hLine={0} legend={legend} height={260} />
               </div>
               <div className={`${cardClass} lg:col-span-2 2xl:col-span-1`}>
-                <h3 className="font-semibold">Δlargura × fração do componente</h3>
+                <h3 className="font-semibold">{t('Δlargura × fração do componente')}</h3>
                 <p className="mb-1 text-xs text-[var(--color-text-muted)]">
-                  Alargamento do pico em relação ao molde do puro (média ± desvio das réplicas). Faixa colorida = dilatação
-                  natural dos puros (média ± 2 desvios entre as corridas puras): dentro dela, o alargamento não passa da variação
-                  normal. Ponto vazado = alguma réplica ficou no limite da tolerância (o pico queria alargar mais — aumente o limite).
+                  {t('Alargamento do pico em relação ao molde do puro (média ± desvio das réplicas). Faixa colorida = dilatação natural dos puros (média ± 2 desvios entre as corridas puras): dentro dela, o alargamento não passa da variação normal. Ponto vazado = alguma réplica ficou no limite da tolerância (o pico queria alargar mais — aumente o limite).')}
                 </p>
                 <PostRunScatterPlot
                   points={dWPoints}
-                  xLabel="Fração do componente na mistura (%)"
-                  yLabel="Δlargura (%)"
+                  xLabel={t('Fração do componente na mistura (%)')}
+                  yLabel={t('Δlargura (%)')}
                   hLine={0}
                   hBands={naturalBands}
                   legend={legend}
@@ -632,7 +637,7 @@ export function PostRunReportTab({
                 />
                 {naturalBands.length > 0 && (
                   <p className="mt-1 text-[11px] text-[var(--color-text-muted)]">
-                    Dilatação natural:{' '}
+                    {t('Dilatação natural:')}{' '}
                     {naturalBands.map((b) => `${b.mat} ${signed(b.s, '%')} (n = ${b.s.n})`).join(' · ')}
                   </p>
                 )}
@@ -643,7 +648,7 @@ export function PostRunReportTab({
         </>
       )}
       {report && report.groups.length === 0 && (
-        <p className="text-sm text-[var(--color-text-muted)]">Nenhuma análise aberta com deconvolução salva.</p>
+        <p className="text-sm text-[var(--color-text-muted)]">{t('Nenhuma análise aberta com deconvolução salva.')}</p>
       )}
     </div>
   )

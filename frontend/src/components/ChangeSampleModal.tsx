@@ -18,16 +18,17 @@
 // `context_tokens`/`reserved_names` fazem os nomes saírem iguais aos de um
 // pedido só.
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { t, fillNodes } from '@horun/design-system'
 import { ApiError } from '../api/client'
 import { libraryApi, type LibrarySampleOut, type SampleGroupOut } from '../api/library'
 import { postrunApi, type ChangeSampleItem, type ChangeSampleResult } from '../api/postrun'
 import { inputLgClass as inputClass } from '../ui/classes'
 
 const STATUS_LABEL: Record<ChangeSampleItem['status'], string> = {
-  planned: 'vai virar',
-  done: 'trocada →',
-  failed: 'não trocada',
-  skipped: 'ignorada',
+  planned: t('vai virar'),
+  done: t('trocada →'),
+  failed: t('não trocada'),
+  skipped: t('ignorada'),
 }
 const STATUS_COLOR: Record<ChangeSampleItem['status'], string> = {
   planned: 'var(--color-text-muted)',
@@ -102,7 +103,7 @@ export function ChangeSampleModal({ tokens, onClose, onDone }: Props) {
         setGroups(g)
         setSamples(s)
       })
-      .catch((err) => setLoadError(err instanceof ApiError ? err.message : 'Erro ao ler a biblioteca'))
+      .catch((err) => setLoadError(err instanceof ApiError ? err.message : t('Erro ao ler a biblioteca')))
   }, [])
 
   const topGroups = groups.filter((g) => g.parent_group_id === null).sort((a, b) => a.name.localeCompare(b.name))
@@ -156,7 +157,7 @@ export function ChangeSampleModal({ tokens, onClose, onDone }: Props) {
         }
         if (!cancelled) setPreview({ key: assignmentsKey, result: merge(items, true) })
       } catch (err) {
-        if (!cancelled) setPreviewError(err instanceof ApiError ? err.message : 'Erro ao conferir')
+        if (!cancelled) setPreviewError(err instanceof ApiError ? err.message : t('Erro ao conferir'))
       }
     }, 300)
     return () => {
@@ -227,8 +228,9 @@ export function ChangeSampleModal({ tokens, onClose, onDone }: Props) {
           ...item,
           status: 'failed',
           error:
-            (err instanceof ApiError ? err.message : 'Erro ao trocar a amostra') +
-            ' — pode ter sido trocada mesmo assim; feche, confira a lista e refaça se preciso.',
+            t('{error} — pode ter sido trocada mesmo assim; feche, confira a lista e refaça se preciso.', {
+              error: err instanceof ApiError ? err.message : t('Erro ao trocar a amostra'),
+            }),
         })
       }
       setProgress({ done: n + 1, total: todo.length })
@@ -246,33 +248,39 @@ export function ChangeSampleModal({ tokens, onClose, onDone }: Props) {
   const shown = result ?? currentPreview
   const targetHint =
     marked.size > 0
-      ? `Toque na amostra certa para ${marked.size === 1 ? 'a análise marcada' : `as ${marked.size} marcadas`}.`
+      ? marked.size === 1
+        ? t('Toque na amostra certa para a análise marcada.')
+        : t('Toque na amostra certa para as {n} marcadas.', { n: marked.size })
       : unassigned.length === tokens.length
-        ? 'Toque na amostra certa: vai para todas. Para amostras diferentes, marque antes as análises de cada uma (Shift marca um intervalo).'
+        ? t('Toque na amostra certa: vai para todas. Para amostras diferentes, marque antes as análises de cada uma (Shift marca um intervalo).')
         : unassigned.length > 0
-          ? `Marque análises e toque numa amostra — ou toque direto: vai para ${
-              unassigned.length === 1 ? 'a que ainda está sem amostra' : `as ${unassigned.length} sem amostra`
-            }.`
-          : 'Todas têm amostra. Para trocar a de alguma, marque-a e toque em outra amostra.'
+          ? unassigned.length === 1
+            ? t('Marque análises e toque numa amostra — ou toque direto: vai para a que ainda está sem amostra.')
+            : t('Marque análises e toque numa amostra — ou toque direto: vai para as {n} sem amostra.', { n: unassigned.length })
+          : t('Todas têm amostra. Para trocar a de alguma, marque-a e toque em outra amostra.')
   const resultCodes = result ? new Set(result.items.filter((i) => i.status === 'done' && i.code).map((i) => i.code)) : null
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 sm:items-center sm:p-4" onClick={close}>
       <div
         role="dialog"
-        aria-label="Trocar a amostra das análises"
+        aria-label={t('Trocar a amostra das análises')}
         className="flex max-h-[100dvh] w-full max-w-2xl flex-col overflow-y-auto rounded-t-xl border border-[var(--color-border)] bg-[var(--color-bg-elevated)] p-5 shadow-xl sm:max-h-[92vh] sm:rounded-xl"
         onClick={(e) => e.stopPropagation()}
       >
         <h2 className="mb-1 text-base font-semibold text-[var(--color-text)]">
-          Trocar a amostra de {tokens.length} análise{tokens.length === 1 ? '' : 's'}
+          {tokens.length === 1 ? t('Trocar a amostra de {n} análise', { n: tokens.length }) : t('Trocar a amostra de {n} análises', { n: tokens.length })}
         </h2>
         <p className="mb-4 text-xs text-[var(--color-text-muted)]">
-          Para quando a amostra errada da biblioteca foi escolhida no cadastro. Troca o nome da amostra <strong>dentro</strong> do{' '}
-          <code>.B00</code> (linha <code>Sample=</code>) e o código no <strong>nome da análise</strong> — data, extra e réplica ficam.
-          Se o nome novo já existir, a réplica passa para o próximo número livre (réplicas da amostra errada viram as seguintes da
-          certa). O resto do arquivo não muda; regiões, deconvoluções e curvas acompanham. Cada análise pode ir para uma amostra
-          diferente.
+          {fillNodes(
+            t('Para quando a amostra errada da biblioteca foi escolhida no cadastro. Troca o nome da amostra {inside} do {b00} (linha {sampleLine}) e o código no {analysisName} — data, extra e réplica ficam. Se o nome novo já existir, a réplica passa para o próximo número livre (réplicas da amostra errada viram as seguintes da certa). O resto do arquivo não muda; regiões, deconvoluções e curvas acompanham. Cada análise pode ir para uma amostra diferente.'),
+            {
+              inside: <strong>{t('dentro')}</strong>,
+              b00: <code>.B00</code>,
+              sampleLine: <code>Sample=</code>,
+              analysisName: <strong>{t('nome da análise')}</strong>,
+            },
+          )}
         </p>
 
         {!result && (
@@ -285,9 +293,9 @@ export function ChangeSampleModal({ tokens, onClose, onDone }: Props) {
                   setGroupId(e.target.value ? Number(e.target.value) : '')
                   setSubgroupId('')
                 }}
-                aria-label="Grupo"
+                aria-label={t('Grupo')}
               >
-                <option value="">Todos os grupos</option>
+                <option value="">{t('Todos os grupos')}</option>
                 {topGroups.map((g) => (
                   <option key={g.id} value={g.id}>
                     {g.name}
@@ -299,21 +307,21 @@ export function ChangeSampleModal({ tokens, onClose, onDone }: Props) {
                 value={subgroupId}
                 onChange={(e) => setSubgroupId(e.target.value ? Number(e.target.value) : '')}
                 disabled={groupId === '' || subgroups.length === 0}
-                aria-label="Subgrupo"
+                aria-label={t('Subgrupo')}
               >
-                <option value="">{groupId !== '' && subgroups.length === 0 ? 'sem subgrupos' : 'Todos os subgrupos'}</option>
+                <option value="">{groupId !== '' && subgroups.length === 0 ? t('sem subgrupos') : t('Todos os subgrupos')}</option>
                 {subgroups.map((g) => (
                   <option key={g.id} value={g.id}>
                     {g.name}
                   </option>
                 ))}
               </select>
-              <input className={inputClass} value={search} onChange={(e) => setSearch(e.target.value)} placeholder="buscar código ou nome…" />
+              <input className={inputClass} value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('buscar código ou nome…')} />
             </div>
             {loadError && <p className="text-sm text-[var(--color-danger)]">{loadError}</p>}
             <p className="text-xs font-medium text-[var(--color-text)]">{targetHint}</p>
-            <ul className="max-h-48 overflow-y-auto rounded-lg border border-[var(--color-border)] text-sm" role="listbox" aria-label="Amostras da biblioteca">
-              {filtered.length === 0 && <li className="px-3 py-2 text-xs text-[var(--color-text-muted)]">Nenhuma amostra com esse filtro.</li>}
+            <ul className="max-h-48 overflow-y-auto rounded-lg border border-[var(--color-border)] text-sm" role="listbox" aria-label={t('Amostras da biblioteca')}>
+              {filtered.length === 0 && <li className="px-3 py-2 text-xs text-[var(--color-text-muted)]">{t('Nenhuma amostra com esse filtro.')}</li>}
               {filtered.map((s) => {
                 const used = usage.get(s.id) ?? 0
                 return (
@@ -332,11 +340,11 @@ export function ChangeSampleModal({ tokens, onClose, onDone }: Props) {
                       <span className="shrink-0 text-[11px] opacity-70">
                         {used > 0 && (
                           <strong className="mr-2 text-[var(--color-primary)]">
-                            {used} análise{used === 1 ? '' : 's'}
+                            {used === 1 ? t('{n} análise', { n: used }) : t('{n} análises', { n: used })}
                           </strong>
                         )}
                         {s.group_parent_name ? `${s.group_parent_name} › ` : ''}
-                        {s.group_name ?? 'sem grupo'}
+                        {s.group_name ?? t('sem grupo')}
                       </span>
                     </button>
                   </li>
@@ -350,33 +358,31 @@ export function ChangeSampleModal({ tokens, onClose, onDone }: Props) {
         {result && (
           <p className="mb-3 text-sm text-[var(--color-text)]">
             {result.code ? (
-              <>
-                Amostra <strong className="font-mono">{result.code}</strong>:
-              </>
+              <>{fillNodes(t('Amostra {code}:'), { code: <strong className="font-mono">{result.code}</strong> })}</>
             ) : (
               <>
-                {resultCodes?.size ?? 0} amostra{resultCodes?.size === 1 ? '' : 's'}:
+                {resultCodes?.size === 1 ? t('{n} amostra:', { n: 1 }) : t('{n} amostras:', { n: resultCodes?.size ?? 0 })}
               </>
             )}{' '}
-            {result.done} trocada{result.done === 1 ? '' : 's'}
-            {result.failed > 0 && <>, {result.failed} não trocada{result.failed === 1 ? '' : 's'}</>}
-            {result.skipped > 0 && <>, {result.skipped} ignorada{result.skipped === 1 ? '' : 's'}</>}.
+            {result.done === 1 ? t('{n} trocada', { n: result.done }) : t('{n} trocadas', { n: result.done })}
+            {result.failed > 0 && <>, {result.failed === 1 ? t('{n} não trocada', { n: result.failed }) : t('{n} não trocadas', { n: result.failed })}</>}
+            {result.skipped > 0 && <>, {result.skipped === 1 ? t('{n} ignorada', { n: result.skipped }) : t('{n} ignoradas', { n: result.skipped })}</>}.
           </p>
         )}
 
         {!result && (
           <div className="mb-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
             <button type="button" className="text-[var(--color-primary)] hover:underline" onClick={() => setMarked(new Set(tokens))}>
-              marcar todas
+              {t('marcar todas')}
             </button>
             {unassigned.length > 0 && unassigned.length < tokens.length && (
               <button type="button" className="text-[var(--color-primary)] hover:underline" onClick={() => setMarked(new Set(unassigned))}>
-                marcar as sem amostra
+                {t('marcar as sem amostra')}
               </button>
             )}
             {marked.size > 0 && (
               <button type="button" className="text-[var(--color-primary)] hover:underline" onClick={() => setMarked(new Set())}>
-                desmarcar
+                {t('desmarcar')}
               </button>
             )}
             {assignments.length > 0 && (
@@ -388,20 +394,20 @@ export function ChangeSampleModal({ tokens, onClose, onDone }: Props) {
                   setMarked(new Set())
                 }}
               >
-                limpar escolhas
+                {t('limpar escolhas')}
               </button>
             )}
           </div>
         )}
 
         <ul className="mb-3 max-h-[40vh] divide-y divide-[var(--color-border)] overflow-y-auto rounded-lg border border-[var(--color-border)] text-xs">
-          {tokens.map((t, index) => {
-            const item = shown?.items.find((i) => i.token === t)
-            const sample = assigned[t]
-            const isMarked = marked.has(t)
+          {tokens.map((tok, index) => {
+            const item = shown?.items.find((i) => i.token === tok)
+            const sample = assigned[tok]
+            const isMarked = marked.has(tok)
             return (
               <li
-                key={t}
+                key={tok}
                 className="flex flex-col gap-0.5 px-3 py-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3"
                 style={isMarked ? { background: 'color-mix(in srgb, var(--color-primary) 10%, transparent)' } : undefined}
               >
@@ -413,25 +419,25 @@ export function ChangeSampleModal({ tokens, onClose, onDone }: Props) {
                       checked={isMarked}
                       onChange={() => {}}
                       onClick={(e) => toggleMark(index, e.shiftKey)}
-                      aria-label={`Marcar ${nameOf(t)}`}
+                      aria-label={t('Marcar {name}', { name: nameOf(tok) })}
                     />
                   )}
                   <span className="min-w-0">
-                    <span className="font-mono text-[var(--color-text)]">{nameOf(t)}</span>
+                    <span className="font-mono text-[var(--color-text)]">{nameOf(tok)}</span>
                     {item?.old_sample && <span className="block text-[var(--color-text-dim)]">Sample={item.old_sample}</span>}
                   </span>
                 </label>
                 <span className="shrink-0 sm:max-w-[55%] sm:text-right">
                   {sample && !result && (
                     <span className="block">
-                      <span className="text-[var(--color-text-muted)]">amostra certa: </span>
+                      <span className="text-[var(--color-text-muted)]">{t('amostra certa:')} </span>
                       <strong className="font-mono text-[var(--color-text)]">{sample.code}</strong>
                       <button
                         type="button"
                         className="ml-1.5 text-[var(--color-text-dim)] hover:text-[var(--color-danger)]"
-                        onClick={() => unassign(t)}
-                        aria-label={`Tirar a amostra de ${nameOf(t)}`}
-                        title="Tirar a amostra (esta análise não muda)"
+                        onClick={() => unassign(tok)}
+                        aria-label={t('Tirar a amostra de {name}', { name: nameOf(tok) })}
+                        title={t('Tirar a amostra (esta análise não muda)')}
                       >
                         ×
                       </button>
@@ -443,12 +449,12 @@ export function ChangeSampleModal({ tokens, onClose, onDone }: Props) {
                       {item.new_analysis_name && item.status !== 'failed' && item.status !== 'skipped' && (
                         <span className="block break-all font-mono">{item.new_analysis_name}</span>
                       )}
-                      {item.renumbered && <span className="block">réplica renumerada (o nome já existia)</span>}
+                      {item.renumbered && <span className="block">{t('réplica renumerada (o nome já existia)')}</span>}
                       {item.error && <span className="block break-words">{item.error}</span>}
                     </span>
                   ) : (
                     <span className="block text-[var(--color-text-dim)]">
-                      {result ? 'não mudou' : sample ? 'conferindo…' : 'sem amostra — não muda'}
+                      {result ? t('não mudou') : sample ? t('conferindo…') : t('sem amostra — não muda')}
                     </span>
                   )}
                 </span>
@@ -461,7 +467,7 @@ export function ChangeSampleModal({ tokens, onClose, onDone }: Props) {
 
         <div className="flex flex-wrap justify-end gap-2">
           <button type="button" className="rounded-lg px-4 py-2 text-sm text-[var(--color-text-muted)]" onClick={close}>
-            {result ? 'Fechar' : 'Cancelar'}
+            {result ? t('Fechar') : t('Cancelar')}
           </button>
           {!result && (
             <button
@@ -471,7 +477,13 @@ export function ChangeSampleModal({ tokens, onClose, onDone }: Props) {
               className="rounded-lg px-4 py-2 text-sm font-medium text-[var(--color-primary-contrast)]
                          bg-[var(--color-primary)] hover:bg-[var(--color-primary-hover)] disabled:opacity-50"
             >
-              {submitting ? `Trocando ${progress ? `${progress.done}/${progress.total}` : ''}…` : `Trocar em ${plannedCount} análise${plannedCount === 1 ? '' : 's'}`}
+              {submitting
+                ? progress
+                  ? t('Trocando {done}/{total}…', { done: progress.done, total: progress.total })
+                  : t('Trocando…')
+                : plannedCount === 1
+                  ? t('Trocar em {n} análise', { n: plannedCount })
+                  : t('Trocar em {n} análises', { n: plannedCount })}
             </button>
           )}
         </div>

@@ -1,3 +1,6 @@
 export { ThemeProvider, useTheme, type ThemeMode } from './ThemeProvider'
 export { ThemeToggle } from './ThemeToggle'
 export { HorunFooter } from './HorunFooter'
+export { LanguageToggle } from './LanguageToggle'
+export { t, getLang, getLocale, setLang, registerTranslations, type Lang } from './i18n'
+export { fillNodes } from './fillNodes'

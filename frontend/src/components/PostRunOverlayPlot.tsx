@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { t } from '@horun/design-system'
 import type { AnalysisDetail, AnalysisSummary } from '../api/postrun'
 import { PEAK_COLORS } from '../lib/postrunColors'
 import { PostRunLinesPlot, type LineSeries } from './PostRunLinesPlot'
@@ -81,11 +82,11 @@ export function PostRunOverlayPlot({
   // análises com a curva/canal pedidos, agrupadas por amostra
   const items = useMemo(() => {
     const out = tokens
-      .filter((t) => details[t]?.[curve]?.channels[channel]?.length)
-      .map((t) => {
-        const d = details[t]
-        const a = analysesByToken[t]
-        return { token: t, sample: d.sample || a?.sample || '(sem nome)', name: stem(a?.filename ?? t.split('/').pop() ?? t), detail: d, summary: a }
+      .filter((tok) => details[tok]?.[curve]?.channels[channel]?.length)
+      .map((tok) => {
+        const d = details[tok]
+        const a = analysesByToken[tok]
+        return { token: tok, sample: d.sample || a?.sample || t('(sem nome)'), name: stem(a?.filename ?? tok.split('/').pop() ?? tok), detail: d, summary: a }
       })
     out.sort((a, b) => a.sample.localeCompare(b.sample) || a.name.localeCompare(b.name))
     return out
@@ -163,9 +164,9 @@ export function PostRunOverlayPlot({
       x.push(c.idx[i] * (it.detail.seconds_per_point || 1))
       y.push(c.temp[i])
     }
-    return { x, y, label: 'temperatura (°C)', color: 'var(--color-text-muted)' }
+    return { x, y, label: t('temperatura (°C)'), color: 'var(--color-text-muted)' }
   }, [showRamp, xMode, items, hidden, curve])
-  const yLabel = norm === 'mass' ? 'sinal / mg' : norm === 'height' ? 'sinal ÷ altura' : 'sinal'
+  const yLabel = norm === 'mass' ? t('sinal / mg') : norm === 'height' ? t('sinal ÷ altura') : t('sinal')
   const noMass = norm === 'mass' ? items.filter((i) => !(i.summary?.mass_mg || i.detail.quantity_mg)) : []
 
   function setColor(key: string, value: string) {
@@ -181,45 +182,45 @@ export function PostRunOverlayPlot({
   }
 
   if (!items.length)
-    return <p className="text-sm text-[var(--color-text-muted)]">Nenhuma análise aberta tem {channelLabel}.</p>
+    return <p className="text-sm text-[var(--color-text-muted)]">{t('Nenhuma análise aberta tem {channel}.', { channel: channelLabel })}</p>
 
   return (
     <div className="flex flex-col gap-3 rounded-2xl border p-4 border-[var(--color-border)] bg-[var(--color-bg-elevated)] shadow-[var(--shadow-card)]">
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <span className="font-semibold text-sm">{channelLabel}</span>
-        <span className="text-[var(--color-text-muted)]">· {items.length} análises · sem integração</span>
+        <span className="text-[var(--color-text-muted)]">· {t('{n} análises · sem integração', { n: items.length })}</span>
         <span className="ml-auto flex flex-wrap items-center gap-2">
           <label className="flex items-center gap-1">
-            eixo X
+            {t('eixo X')}
             <select className={selectClass} value={xMode} onChange={(e) => setXMode(e.target.value as XMode)}>
-              <option value="temp">temperatura (°C)</option>
-              <option value="time">tempo (s)</option>
+              <option value="temp">{t('temperatura (°C)')}</option>
+              <option value="time">{t('tempo (s)')}</option>
             </select>
           </label>
           <label className="flex items-center gap-1">
-            escala
+            {t('escala')}
             <select className={selectClass} value={norm} onChange={(e) => setNorm(e.target.value as NormMode)}>
-              <option value="none">sinal bruto</option>
-              <option value="mass">por mg de amostra</option>
-              <option value="height">pela altura (máx. = 1)</option>
+              <option value="none">{t('sinal bruto')}</option>
+              <option value="mass">{t('por mg de amostra')}</option>
+              <option value="height">{t('pela altura (máx. = 1)')}</option>
             </select>
           </label>
           <label className="flex items-center gap-1">
-            cor
+            {t('cor')}
             <select className={selectClass} value={colorMode} onChange={(e) => setColorMode(e.target.value as ColorMode)}>
-              <option value="sample">por amostra</option>
-              <option value="replica">por réplica</option>
+              <option value="sample">{t('por amostra')}</option>
+              <option value="replica">{t('por réplica')}</option>
             </select>
           </label>
           <label className="flex items-center gap-1">
             <input type="checkbox" checked={baseline} onChange={(e) => setBaseline(e.target.checked)} />
-            descontar linha de base
+            {t('descontar linha de base')}
           </label>
           <label className="flex items-center gap-1">
             <input type="checkbox" checked={showLegend} onChange={(e) => setShowLegend(e.target.checked)} />
-            legenda no gráfico
+            {t('legenda no gráfico')}
           </label>
-          <label className="flex items-center gap-1" title="só com o eixo X em tempo">
+          <label className="flex items-center gap-1" title={t('só com o eixo X em tempo')}>
             <input
               type="checkbox"
               checked={showRamp}
@@ -228,14 +229,14 @@ export function PostRunOverlayPlot({
                 if (e.target.checked) setXMode('time')
               }}
             />
-            rampa de temperatura
+            {t('rampa de temperatura')}
           </label>
         </span>
       </div>
 
       <PostRunLinesPlot
         series={series}
-        xLabel={xMode === 'temp' ? 'temperatura (°C)' : 'tempo (s)'}
+        xLabel={xMode === 'temp' ? t('temperatura (°C)') : t('tempo (s)')}
         yLabel={yLabel}
         height={300}
         legend={legend.length && legend.length <= 14 ? legend : undefined}
@@ -244,11 +245,11 @@ export function PostRunOverlayPlot({
       />
       {showLegend && legend.length > 14 && (
         <p className="-mt-2 text-[11px] text-[var(--color-text-muted)]">
-          Legenda escondida: {legend.length} itens não cabem no gráfico — desmarque abaixo os que não precisa ver.
+          {t('Legenda escondida: {n} itens não cabem no gráfico — desmarque abaixo os que não precisa ver.', { n: legend.length })}
         </p>
       )}
       {noMass.length > 0 && (
-        <p className="text-[11px] text-[var(--color-warning,#b26a00)]">Sem massa (fora da escala por mg): {noMass.map((i) => i.name).join(', ')}</p>
+        <p className="text-[11px] text-[var(--color-warning,#b26a00)]">{t('Sem massa (fora da escala por mg): {names}', { names: noMass.map((i) => i.name).join(', ') })}</p>
       )}
 
       {/* amostras e réplicas: mostrar/ocultar e escolher a cor */}
@@ -266,7 +267,7 @@ export function PostRunOverlayPlot({
                     className="h-5 w-6 cursor-pointer rounded border-0 bg-transparent p-0"
                     value={defaultColor(`s:${s}`, si)}
                     onChange={(e) => setColor(`s:${s}`, e.target.value)}
-                    title={`cor da amostra ${s}`}
+                    title={t('cor da amostra {name}', { name: s })}
                   />
                 )}
                 <span className="truncate" title={s}>{s}</span>
@@ -285,7 +286,7 @@ export function PostRunOverlayPlot({
                       className="h-5 w-6 cursor-pointer rounded border-0 bg-transparent p-0"
                       value={colorOf(r)}
                       onChange={(e) => setColor(`r:${r.token}`, e.target.value)}
-                      title={`cor da réplica ${r.name}`}
+                      title={t('cor da réplica {name}', { name: r.name })}
                     />
                   ) : (
                     <svg width="22" height="8" aria-hidden>
@@ -300,10 +301,10 @@ export function PostRunOverlayPlot({
         })}
       </div>
       <div className="flex flex-wrap gap-3 text-[11px] text-[var(--color-text-muted)]">
-        <span>Por amostra: uma cor por amostra, réplicas com traços diferentes. Por réplica: uma cor para cada análise.</span>
+        <span>{t('Por amostra: uma cor por amostra, réplicas com traços diferentes. Por réplica: uma cor para cada análise.')}</span>
         {Object.keys(colors).length > 0 && (
           <button type="button" className="text-[var(--color-primary)] hover:underline" onClick={() => setColors({})}>
-            voltar às cores automáticas
+            {t('voltar às cores automáticas')}
           </button>
         )}
       </div>

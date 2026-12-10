@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { getLocale, t, fillNodes } from '@horun/design-system'
 import { ApiError } from '../api/client'
 import { postrunApi, type AnalysisSummary, type LimitsOut, type SavedCurve } from '../api/postrun'
 import { fmtNum } from '../lib/postrunFormat'
@@ -86,9 +87,9 @@ export function PostRunCurveLimits({
       setStart(String(out.start_idx))
       setEnd(String(out.end_idx))
       onSaved()
-      setMessage('Limites calculados e guardados na curva.')
+      setMessage(t('Limites calculados e guardados na curva.'))
     } catch (err) {
-      setMessage(err instanceof ApiError ? err.message : 'Erro ao calcular os limites')
+      setMessage(err instanceof ApiError ? err.message : t('Erro ao calcular os limites'))
     } finally {
       setBusy(false)
     }
@@ -99,58 +100,57 @@ export function PostRunCurveLimits({
   return (
     <div className={cardClass}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="font-semibold">Brancos de matriz e limites (mg e ppm)</h3>
+        <h3 className="font-semibold">{t('Brancos de matriz e limites (mg e ppm)')}</h3>
         {saved && (
           <span className="text-xs text-[var(--color-text-muted)]">
-            guardado em {new Date(saved.computed_at).toLocaleString('pt-BR')}
+            {t('guardado em {date}', { date: new Date(saved.computed_at).toLocaleString(getLocale()) })}
           </span>
         )}
       </div>
       <p className="mb-3 mt-1 text-xs text-[var(--color-text-muted)]">
-        Abra na aba Análises as corridas de <strong>branco da matriz</strong> — a matriz das suas amostras sem o analito
-        (areia, sedimento, solo, sílica… o que for o caso) — e, se tiver, as réplicas de uma amostra de{' '}
-        <strong>baixa concentração</strong>; depois marque o papel de cada uma. Cada corrida é integrada no intervalo da curva e
-        convertida em massa aparente pela própria curva. Só corridas com "branco" ou "blank" no nome já vêm marcadas; as
-        outras você marca.
+        {fillNodes(
+          t('Abra na aba Análises as corridas de {matrixBlank} — a matriz das suas amostras sem o analito (areia, sedimento, solo, sílica… o que for o caso) — e, se tiver, as réplicas de uma amostra de {lowConc}; depois marque o papel de cada uma. Cada corrida é integrada no intervalo da curva e convertida em massa aparente pela própria curva. Só corridas com "branco" ou "blank" no nome já vêm marcadas; as outras você marca.'),
+          { matrixBlank: <strong>{t('branco da matriz')}</strong>, lowConc: <strong>{t('baixa concentração')}</strong> },
+        )}
       </p>
 
       {rows.length === 0 ? (
         <p className="text-sm text-[var(--color-text-muted)]">
-          Nenhuma análise aberta fora dos pontos da curva. Abra os brancos na aba Análises.
+          {t('Nenhuma análise aberta fora dos pontos da curva. Abra os brancos na aba Análises.')}
         </p>
       ) : (
         <div className="max-h-[320px] overflow-auto">
           <table className="w-full text-left text-sm">
             <thead className="text-xs text-[var(--color-text-muted)]">
               <tr>
-                <th className="py-1 pr-3">Corrida</th>
-                <th className="py-1 pr-3">Papel</th>
-                <th className="py-1 pr-3">Massa no arquivo (mg)</th>
-                <th className="py-1 pr-3">Área (sinal·s)</th>
-                <th className="py-1 pr-3">Massa aparente (mg)</th>
+                <th className="py-1 pr-3">{t('Corrida')}</th>
+                <th className="py-1 pr-3">{t('Papel')}</th>
+                <th className="py-1 pr-3">{t('Massa no arquivo (mg)')}</th>
+                <th className="py-1 pr-3">{t('Área (sinal·s)')}</th>
+                <th className="py-1 pr-3">{t('Massa aparente (mg)')}</th>
               </tr>
             </thead>
             <tbody>
-              {rows.map((t) => {
-                const a = analysesByToken[t]
-                const r = runOf(t)
+              {rows.map((tok) => {
+                const a = analysesByToken[tok]
+                const r = runOf(tok)
                 return (
-                  <tr key={t} className="border-t border-[var(--color-border)] align-top">
+                  <tr key={tok} className="border-t border-[var(--color-border)] align-top">
                     <td className="py-1 pr-3">
-                      <span className="block">{a?.sample ?? r?.sample ?? t}</span>
-                      <span className="block font-mono text-[10px] text-[var(--color-text-dim)]">{a?.filename ?? t.split('/').pop()}</span>
+                      <span className="block">{a?.sample ?? r?.sample ?? tok}</span>
+                      <span className="block font-mono text-[10px] text-[var(--color-text-dim)]">{a?.filename ?? tok.split('/').pop()}</span>
                       {r?.error && <span className="block text-xs text-[var(--color-danger)]">{r.error}</span>}
                     </td>
                     <td className="py-1 pr-3">
                       <Segmented
                         size="xs"
-                        ariaLabel={`papel de ${a?.filename ?? t}`}
-                        value={roleOf(t)}
-                        onChange={(v) => setRoles((prev) => ({ ...prev, [t]: v }))}
+                        ariaLabel={t('papel de {name}', { name: a?.filename ?? tok })}
+                        value={roleOf(tok)}
+                        onChange={(v) => setRoles((prev) => ({ ...prev, [tok]: v }))}
                         options={[
-                          { value: 'fora', label: 'fora' },
-                          { value: 'branco', label: 'branco' },
-                          { value: 'baixo', label: 'nível baixo' },
+                          { value: 'fora', label: t('fora') },
+                          { value: 'branco', label: t('branco') },
+                          { value: 'baixo', label: t('nível baixo') },
                         ]}
                       />
                     </td>
@@ -167,32 +167,37 @@ export function PostRunCurveLimits({
 
       <div className="mt-3 flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1 text-xs text-[var(--color-text-muted)]">
-          Massa de matriz por cadinho (mg)
+          {t('Massa de matriz por cadinho (mg)')}
           <input
             className={`${inputClass} w-44`}
             inputMode="decimal"
             value={matrix}
             onChange={(e) => setMatrix(e.target.value)}
-            placeholder="vazio = média dos brancos"
+            placeholder={t('vazio = média dos brancos')}
           />
         </label>
         <label className="flex flex-col gap-1 text-xs text-[var(--color-text-muted)]">
-          Início (idx)
-          <input className={`${inputClass} w-24`} inputMode="numeric" value={start} onChange={(e) => setStart(e.target.value)} placeholder="da curva" />
+          {t('Início (idx)')}
+          <input className={`${inputClass} w-24`} inputMode="numeric" value={start} onChange={(e) => setStart(e.target.value)} placeholder={t('da curva')} />
         </label>
         <label className="flex flex-col gap-1 text-xs text-[var(--color-text-muted)]">
-          Fim (idx)
-          <input className={`${inputClass} w-24`} inputMode="numeric" value={end} onChange={(e) => setEnd(e.target.value)} placeholder="da curva" />
+          {t('Fim (idx)')}
+          <input className={`${inputClass} w-24`} inputMode="numeric" value={end} onChange={(e) => setEnd(e.target.value)} placeholder={t('da curva')} />
         </label>
         <button type="button" className={btnPrimaryClass} onClick={() => void compute()} disabled={busy || blanks.length < 2}>
-          Calcular limites ({blanks.length} branco{blanks.length === 1 ? '' : 's'}
-          {low.length ? ` · ${low.length} nível baixo` : ''})
+          {low.length
+            ? blanks.length === 1
+              ? t('Calcular limites ({n} branco · {low} nível baixo)', { n: blanks.length, low: low.length })
+              : t('Calcular limites ({n} brancos · {low} nível baixo)', { n: blanks.length, low: low.length })
+            : blanks.length === 1
+              ? t('Calcular limites ({n} branco)', { n: blanks.length })
+              : t('Calcular limites ({n} brancos)', { n: blanks.length })}
         </button>
         {message && <span className="text-xs text-[var(--color-text-muted)]">{message}</span>}
       </div>
       {blanks.length > 0 && blanks.length < 10 && (
         <p className="mt-2 text-xs text-[var(--color-warning)]">
-          Menos de 10 brancos: o desvio-padrão do branco fica pouco confiável.
+          {t('Menos de 10 brancos: o desvio-padrão do branco fica pouco confiável.')}
         </p>
       )}
 
@@ -202,10 +207,10 @@ export function PostRunCurveLimits({
             <table className="w-full text-left text-sm">
               <thead className="text-xs text-[var(--color-text-muted)]">
                 <tr>
-                  <th className="py-1 pr-3">Limite</th>
+                  <th className="py-1 pr-3">{t('Limite')}</th>
                   <th className="py-1 pr-3">mg</th>
                   <th className="py-1 pr-3">ppm (µg/g)</th>
-                  <th className="py-1 pr-3">Critério</th>
+                  <th className="py-1 pr-3">{t('Critério')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -221,21 +226,23 @@ export function PostRunCurveLimits({
             </table>
           </div>
           <dl className="grid grid-cols-[auto_1fr] content-start gap-x-3 gap-y-1 rounded-xl bg-[var(--color-surface)] p-3 text-xs">
-            <dt className="text-[var(--color-text-muted)]">Brancos</dt>
+            <dt className="text-[var(--color-text-muted)]">{t('Brancos')}</dt>
             <dd className="tabular-nums">
               n={result.n_blanks} · {fmtNum(result.blank_mean_mg)} ± {fmtNum(result.blank_sd_mg)} mg
             </dd>
-            <dt className="text-[var(--color-text-muted)]">Nível baixo</dt>
+            <dt className="text-[var(--color-text-muted)]">{t('Nível baixo')}</dt>
             <dd className="tabular-nums">
               {result.n_low ? `n=${result.n_low}${result.low_sd_mg !== null ? ` · σ ${fmtNum(result.low_sd_mg)} mg` : ''}` : '—'}
             </dd>
-            <dt className="text-[var(--color-text-muted)]">Matriz</dt>
+            <dt className="text-[var(--color-text-muted)]">{t('Matriz')}</dt>
             <dd className="tabular-nums">
               {result.matrix_mass_mg !== null ? `${fmtNum(result.matrix_mass_mg)} mg (${result.matrix_mass_source})` : '—'}
             </dd>
-            <dt className="text-[var(--color-text-muted)]">Intervalo</dt>
+            <dt className="text-[var(--color-text-muted)]">{t('Intervalo')}</dt>
             <dd className="tabular-nums">
-              idx {result.start_idx}–{result.end_idx} · linha de base {result.baseline_mode === 'linear' ? 'linear' : 'fixa'}
+              {result.baseline_mode === 'linear'
+                ? t('idx {start}–{end} · linha de base linear', { start: result.start_idx, end: result.end_idx })
+                : t('idx {start}–{end} · linha de base fixa', { start: result.start_idx, end: result.end_idx })}
             </dd>
           </dl>
           {result.warnings.length > 0 && (

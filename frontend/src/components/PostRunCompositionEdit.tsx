@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { t, fillNodes } from '@horun/design-system'
 import { ApiError } from '../api/client'
 import { postrunApi, type AnalysisSummary, type CompositionStatus } from '../api/postrun'
 import { inputInlineClass as inputClass } from '../ui/classes'
@@ -14,17 +15,17 @@ const STATUS_STYLE: Record<CompositionStatus, { color: string; border: string; h
   sem_proporcao: {
     color: '#b26a00',
     border: '#b26a00',
-    hint: 'sem a proporção: os picos são separados e a massa de cada um sai da curva, mas não dá para calcular a recuperação',
+    hint: t('sem a proporção: os picos são separados e a massa de cada um sai da curva, mas não dá para calcular a recuperação'),
   },
   desconhecida: {
     color: 'var(--color-text-muted)',
     border: 'var(--color-text-muted)',
-    hint: 'nenhum material conhecido no nome — fica de fora; se for um material, clique e informe',
+    hint: t('nenhum material conhecido no nome — fica de fora; se for um material, clique e informe'),
   },
 }
 
 export function compositionLabel(a: Pick<AnalysisSummary, 'composition_status' | 'composition_text'>): string {
-  if (a.composition_status === 'desconhecida' || !a.composition_text) return 'composição?'
+  if (a.composition_status === 'desconhecida' || !a.composition_text) return t('composição?')
   return a.composition_text
 }
 
@@ -75,13 +76,13 @@ export function PostRunCompositionEdit({
       onSaved(updated)
       setEditing(false)
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'erro ao salvar')
+      setError(err instanceof ApiError ? err.message : t('erro ao salvar'))
     } finally {
       setBusy(false)
     }
   }
 
-  const title = [summary.composition_note, style.hint, 'clique para informar ou corrigir'].filter(Boolean).join(' — ')
+  const title = [summary.composition_note, style.hint, t('clique para informar ou corrigir')].filter(Boolean).join(' — ')
 
   if (!editing)
     return (
@@ -108,38 +109,41 @@ export function PostRunCompositionEdit({
       onClick={(e) => e.stopPropagation()}
     >
       <span className="text-[var(--color-text-muted)]">
-        Composição desta corrida{summary.composition_note ? ` — hoje: ${summary.composition_note}` : ''}
+        {summary.composition_note
+          ? t('Composição desta corrida — hoje: {note}', { note: summary.composition_note })
+          : t('Composição desta corrida')}
       </span>
       <input
         autoFocus
         className={`${inputClass} w-full`}
         value={value}
-        placeholder="ex.: PS · PP 50, PS 50 · PP, PS"
+        placeholder={t('ex.: PS · PP 50, PS 50 · PP, PS')}
         onChange={(e) => setValue(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === 'Enter') void save(value)
           if (e.key === 'Escape') setEditing(false)
         }}
         disabled={busy}
-        aria-label="composição"
+        aria-label={t('composição')}
       />
       <span className="text-[10.5px] leading-snug text-[var(--color-text-muted)]">
-        <strong>PS</strong> = puro · <strong>PP 50, PS 50</strong> = mistura com a proporção (dá a recuperação) ·{' '}
-        <strong>PP, PS</strong> = sei o que tem, não a proporção (dá só a massa de cada um). Qualquer nome de material vale; um
-        material novo informado aqui passa a ser reconhecido no nome das próximas corridas.
+        {fillNodes(
+          t('{pure} = puro · {mix} = mistura com a proporção (dá a recuperação) · {noRatio} = sei o que tem, não a proporção (dá só a massa de cada um). Qualquer nome de material vale; um material novo informado aqui passa a ser reconhecido no nome das próximas corridas.'),
+          { pure: <strong>PS</strong>, mix: <strong>PP 50, PS 50</strong>, noRatio: <strong>PP, PS</strong> },
+        )}
       </span>
       {error && <span className="text-[var(--color-danger)]">{error}</span>}
       <span className="flex flex-wrap gap-2">
         <button type="button" className="rounded-md bg-[var(--color-primary)] px-2 py-0.5 text-[var(--color-primary-contrast)]" disabled={busy} onClick={() => void save(value)}>
-          {busy ? 'salvando…' : 'Salvar'}
+          {busy ? t('salvando…') : t('Salvar')}
         </button>
         {manual && (
-          <button type="button" className="text-[var(--color-text-muted)] hover:underline" disabled={busy} onClick={() => void save('')} title="apaga o que foi informado aqui e volta a ler o nome do arquivo">
-            voltar ao nome do arquivo
+          <button type="button" className="text-[var(--color-text-muted)] hover:underline" disabled={busy} onClick={() => void save('')} title={t('apaga o que foi informado aqui e volta a ler o nome do arquivo')}>
+            {t('voltar ao nome do arquivo')}
           </button>
         )}
         <button type="button" className="text-[var(--color-text-muted)] hover:underline" disabled={busy} onClick={() => setEditing(false)}>
-          cancelar
+          {t('cancelar')}
         </button>
       </span>
     </span>

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { getLocale, t } from '@horun/design-system'
 import { materialColor } from '../lib/postrunColors'
 import { ExportFigure } from '../ui/ExportFigure'
 
@@ -28,7 +29,7 @@ export interface RecoveryGroup {
 }
 
 export const TOTAL_HELP =
-  'total = soma das massas encontradas ÷ massa pesada da corrida — ou seja, a média das recuperações pesada pela massa de cada material (não a média simples)'
+  t('total = soma das massas encontradas ÷ massa pesada da corrida — ou seja, a média das recuperações pesada pela massa de cada material (não a média simples)')
 
 /** "≈ 75 % × 97,1 + 25 % × 119,8" — a conta do total à vista (pedido do usuário,
  * 16/11/2026: "um dá 97,1, o outro 119,8 e o total 102,9 — como?"). O total de
@@ -37,16 +38,16 @@ export const TOTAL_HELP =
 function totalFormula(g: RecoveryGroup): string | null {
   const ms = g.materials
   if (ms.length < 2 || ms.some((m) => m.fraction === null || m.mean === null)) return null
-  const f = (v: number, d = 1) => v.toFixed(d).replace('.', ',')
+  const f = (v: number, d = 1) => (getLocale() === 'pt-BR' ? v.toFixed(d).replace('.', ',') : v.toFixed(d))
   const sum = ms.reduce((acc, m) => acc + (m.fraction as number) * (m.mean as number), 0)
   return `≈ ${ms.map((m) => `${f(100 * (m.fraction as number), 0)} % × ${f(m.mean as number)}`).join(' + ')} = ${f(sum)} %`
 }
 export const POLY_HELP =
-  'poliolefinas somadas: os picos de PEAD e PP se sobrepõem na pirólise; a divisão da área entre eles é incerta, a soma não'
+  t('poliolefinas somadas: os picos de PEAD e PP se sobrepõem na pirólise; a divisão da área entre eles é incerta, a soma não')
 
 /** "n=3" ou "n=2 de 3" quando alguma réplica não entrou. */
 export function nValid(n: number, nRuns: number): string {
-  return n === nRuns ? `n=${n}` : `n=${n} de ${nRuns}`
+  return n === nRuns ? `n=${n}` : t('n={n} de {total}', { n, total: nRuns })
 }
 
 const OK = '#1baf7a'
@@ -79,7 +80,7 @@ export function RecoveryKpis({ groups, compact = false }: { groups: RecoveryGrou
         <div key={g.key} className="rounded-xl border p-3 border-[var(--color-border)] bg-[var(--color-bg)]">
           <div className="flex items-baseline justify-between gap-2">
             <span className="text-sm font-semibold">{g.key}</span>
-            <span className="text-[11px] text-[var(--color-text-muted)]">{g.n_runs} réplica(s)</span>
+            <span className="text-[11px] text-[var(--color-text-muted)]">{t('{n} réplica(s)', { n: g.n_runs })}</span>
           </div>
           <div className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
             {g.materials.map((m) => (
@@ -94,7 +95,7 @@ export function RecoveryKpis({ groups, compact = false }: { groups: RecoveryGrou
                 }
                 stat={m}
                 nRuns={g.n_runs}
-                empty="sem curva"
+                empty={t('sem curva')}
               />
             ))}
             {g.polyolefins && (
@@ -149,7 +150,7 @@ function Kpi({
       {sub && stat.mean !== null && (
         <span className="mt-0.5 max-w-[16rem] text-[10.5px] leading-snug text-[var(--color-text-dim)]">
           {sub}
-          <span className="block">média pesada pela massa de cada material</span>
+          <span className="block">{t('média pesada pela massa de cada material')}</span>
         </span>
       )}
     </div>
@@ -185,7 +186,7 @@ export function RecoveryBars({ groups }: { groups: RecoveryGroup[] }) {
   const ticks = Array.from({ length: Math.floor(xMax / 20) + 1 }, (_, i) => i * 20)
   return (
     <ExportFigure name="recuperacao_por_componente">
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ maxHeight: Math.max(160, H * 1.15) }} role="img" aria-label="Recuperação por componente">
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" style={{ maxHeight: Math.max(160, H * 1.15) }} role="img" aria-label={t('Recuperação por componente')}>
       <rect x={sx(95)} y={top} width={sx(105) - sx(95)} height={H - top - 24} fill={OK} opacity={0.12} />
       {ticks.map((t) => (
         <g key={t}>
@@ -223,7 +224,7 @@ export function RecoveryBars({ groups }: { groups: RecoveryGroup[] }) {
           </g>
         )
       })}
-      <text x={W - R} y={H - 10} textAnchor="end" fontSize={10} fill="var(--color-text-muted)">recuperação (%)</text>
+      <text x={W - R} y={H - 10} textAnchor="end" fontSize={10} fill="var(--color-text-muted)">{t('recuperação (%)')}</text>
     </svg>
     </ExportFigure>
   )

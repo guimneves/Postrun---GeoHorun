@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { getLocale, t } from '@horun/design-system'
 import { ApiError } from '../api/client'
 import {
   METHOD_LABEL,
@@ -46,16 +47,16 @@ function StatusBadge({ status, active = false }: { status: Study['status']; acti
         <span
           className="rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
           style={{ background: 'var(--color-primary)', color: 'var(--color-primary-contrast)' }}
-          title="estudo ativo: o workspace (abas Deconvolução, Curvas e Relatório) está com as análises dele"
+          title={t('estudo ativo: o workspace (abas Deconvolução, Curvas e Relatório) está com as análises dele')}
         >
-          ativo
+          {t('ativo')}
         </span>
       )}
       <span
         className="rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide border-[var(--color-border)] text-[var(--color-text-muted)]"
-        title={done ? 'relatório congelado' : 'ainda dá para guardar análises e mudar o estudo'}
+        title={done ? t('relatório congelado') : t('ainda dá para guardar análises e mudar o estudo')}
       >
-        {done ? 'finalizado' : 'em andamento'}
+        {done ? t('finalizado') : t('em andamento')}
       </span>
     </span>
   )
@@ -108,7 +109,7 @@ export function PostRunStudiesTab({
         setDetail(d)
         setViewMethod(d.method)
       })
-      .catch((err) => setMessage(err instanceof ApiError ? err.message : 'Erro ao abrir o estudo'))
+      .catch((err) => setMessage(err instanceof ApiError ? err.message : t('Erro ao abrir o estudo')))
   }
   useEffect(() => {
     if (selected !== null) loadDetail(selected)
@@ -139,7 +140,7 @@ export function PostRunStudiesTab({
       if (ok) setMessage(ok)
       return out
     } catch (err) {
-      setMessage(err instanceof ApiError ? err.message : 'Erro')
+      setMessage(err instanceof ApiError ? err.message : t('Erro'))
       return undefined
     } finally {
       setBusy(false)
@@ -185,30 +186,30 @@ export function PostRunStudiesTab({
       {/* lista de estudos */}
       <div className={`${cardClass} flex flex-col gap-2 self-start`}>
         <div className="flex items-center justify-between">
-          <h2 className="font-semibold">Estudos</h2>
+          <h2 className="font-semibold">{t('Estudos')}</h2>
           <button type="button" className={btnClass} onClick={() => setShowNew((v) => !v)}>
-            {showNew ? 'Cancelar' : '+ Novo'}
+            {showNew ? t('Cancelar') : t('+ Novo')}
           </button>
         </div>
         {showNew && (
           <div className="flex flex-col gap-2 rounded-xl border p-3 border-[var(--color-border)]">
-            <input className={inputClass} placeholder="nome (ex.: PP/PS — série 1)" value={newName} onChange={(e) => setNewName(e.target.value)} />
-            <textarea className={`${inputClass} h-16`} placeholder="descrição (opcional)" value={newDesc} onChange={(e) => setNewDesc(e.target.value)} />
+            <input className={inputClass} placeholder={t('nome (ex.: PP/PS — série 1)')} value={newName} onChange={(e) => setNewName(e.target.value)} />
+            <textarea className={`${inputClass} h-16`} placeholder={t('descrição (opcional)')} value={newDesc} onChange={(e) => setNewDesc(e.target.value)} />
             <label className="flex items-center gap-2 text-xs text-[var(--color-text-muted)]">
-              <span title="o resultado oficial do estudo: é o que aparece no cartão da lista e o que o módulo Resultados importa do Excel. O outro método continua calculado e salvo, para comparar — a chave Molde/Gaussiana em Recuperação só muda o que você está vendo.">resultado oficial pelo</span>
-              <select className={`${inputClass} w-auto`} title="o resultado oficial do estudo: é o que aparece no cartão da lista e o que o módulo Resultados importa do Excel. O outro método continua calculado e salvo, para comparar — a chave Molde/Gaussiana em Recuperação só muda o que você está vendo." value={newMethod} onChange={(e) => setNewMethod(e.target.value as DeconvMethod)}>
-                <option value="molde">Molde</option>
-                <option value="gauss">Gaussiana</option>
+              <span title={t('o resultado oficial do estudo: é o que aparece no cartão da lista e o que o módulo Resultados importa do Excel. O outro método continua calculado e salvo, para comparar — a chave Molde/Gaussiana em Recuperação só muda o que você está vendo.')}>{t('resultado oficial pelo')}</span>
+              <select className={`${inputClass} w-auto`} title={t('o resultado oficial do estudo: é o que aparece no cartão da lista e o que o módulo Resultados importa do Excel. O outro método continua calculado e salvo, para comparar — a chave Molde/Gaussiana em Recuperação só muda o que você está vendo.')} value={newMethod} onChange={(e) => setNewMethod(e.target.value as DeconvMethod)}>
+                <option value="molde">{t('Molde')}</option>
+                <option value="gauss">{t('Gaussiana')}</option>
               </select>
             </label>
             <button type="button" className={btnPrimaryClass} onClick={() => void create()} disabled={busy || !newName.trim()}>
-              Criar estudo
+              {t('Criar estudo')}
             </button>
           </div>
         )}
         {studies.length === 0 && !showNew && (
           <p className="text-xs text-[var(--color-text-muted)]">
-            Nenhum estudo ainda. Crie um e guarde nele as análises abertas — com as referências, moldes e curvas que elas usam.
+            {t('Nenhum estudo ainda. Crie um e guarde nele as análises abertas — com as referências, moldes e curvas que elas usam.')}
           </p>
         )}
         <ul className="flex flex-col gap-1.5">
@@ -227,7 +228,7 @@ export function PostRunStudiesTab({
                     <StatusBadge status={s.status} active={activeStudyId === s.id} />
                   </div>
                   <div className="mt-0.5 text-[11px] text-[var(--color-text-muted)]">
-                    {s.tokens.length} análises · {s.reference_ids.length} ref. · {s.curve_ids.length} curvas · {METHOD_LABEL[s.method]}
+                    {t('{na} análises · {nr} ref. · {nc} curvas', { na: s.tokens.length, nr: s.reference_ids.length, nc: s.curve_ids.length })} · {METHOD_LABEL[s.method]}
                   </div>
                   {head.length > 0 && (
                     // F1: cada componente, as poliolefinas somadas e o total (Σ encontrada ÷ pesada)
@@ -236,10 +237,10 @@ export function PostRunStudiesTab({
                       {head.slice(0, 4).map((g) => (
                         <div key={g.key} className="flex flex-wrap items-baseline gap-x-2.5">
                           <span className="w-full truncate text-[var(--color-text-muted)]">
-                            {g.key.replace(/ %/g, '')} <span className="text-[var(--color-text-dim)]">({g.n_runs} rép.)</span>
+                            {g.key.replace(/ %/g, '')} <span className="text-[var(--color-text-dim)]">{t('({n} rép.)', { n: g.n_runs })}</span>
                           </span>
                           {g.materials.map((m) => (
-                            <span key={m.material} title={`recuperação de ${m.material} — n=${m.n}`}>
+                            <span key={m.material} title={t('recuperação de {material} — n={n}', { material: m.material, n: m.n })}>
                               {m.material}{' '}
                               <strong style={{ color: recoveryColor(m.mean) }}>{m.mean !== null ? `${m.mean.toFixed(0)}%` : '—'}</strong>
                             </span>
@@ -271,12 +272,12 @@ export function PostRunStudiesTab({
       {/* detalhe */}
       <div className="flex min-w-0 flex-col gap-4">
         {message && <p className="text-sm text-[var(--color-text-muted)]">{message}</p>}
-        {!detail && selected !== null && <p className="text-sm text-[var(--color-text-muted)]">Carregando o estudo…</p>}
+        {!detail && selected !== null && <p className="text-sm text-[var(--color-text-muted)]">{t('Carregando o estudo…')}</p>}
         {selected === null && studies.length > 0 && (
           <div className={`${cardClass} text-sm text-[var(--color-text-muted)]`}>
-            {activeStudyId === null ? 'Nenhum estudo ativo — o workspace está solto. ' : ''}
-            Clique num estudo à esquerda para ver o que ele guarda. Para trabalhar dentro de um (abrir as análises dele nas abas
-            Deconvolução, Curvas e Relatório), use <strong>Ativar estudo</strong>.
+            {activeStudyId === null ? `${t('Nenhum estudo ativo — o workspace está solto.')} ` : ''}
+            {t('Clique num estudo à esquerda para ver o que ele guarda. Para trabalhar dentro de um (abrir as análises dele nas abas Deconvolução, Curvas e Relatório), use')}{' '}
+            <strong>{t('Ativar estudo')}</strong>.
           </div>
         )}
         {detail && (
@@ -295,10 +296,10 @@ export function PostRunStudiesTab({
                           disabled={busy}
                           onClick={() => void refreshAfter(run(() => studyApi.update(detail.id, editing)).then((r) => (r ? (setEditing(null), r) : r)))}
                         >
-                          Salvar
+                          {t('Salvar')}
                         </button>
                         <button type="button" className={btnClass} onClick={() => setEditing(null)}>
-                          Cancelar
+                          {t('Cancelar')}
                         </button>
                       </div>
                     </div>
@@ -307,25 +308,25 @@ export function PostRunStudiesTab({
                       <div className="flex flex-wrap items-center gap-2">
                         <h2 className="text-lg font-semibold">{detail.name}</h2>
                         <StatusBadge status={detail.status} active={activeStudyId === detail.id} />
-                        <button type="button" className={xBtn} onClick={() => setEditing({ name: detail.name, description: detail.description })} title="editar nome e descrição">
+                        <button type="button" className={xBtn} onClick={() => setEditing({ name: detail.name, description: detail.description })} title={t('editar nome e descrição')}>
                           ✎
                         </button>
                       </div>
                       {detail.description && <p className="mt-0.5 text-sm text-[var(--color-text-muted)]">{detail.description}</p>}
                       <p className="mt-1 text-xs text-[var(--color-text-muted)]">
-                        criado em {new Date(detail.created_at).toLocaleDateString('pt-BR')}
-                        {detail.finalized_at && ` · finalizado em ${new Date(detail.finalized_at).toLocaleDateString('pt-BR')}`}
+                        {t('criado em {data}', { data: new Date(detail.created_at).toLocaleDateString(getLocale()) })}
+                        {detail.finalized_at && ` · ${t('finalizado em {data}', { data: new Date(detail.finalized_at).toLocaleDateString(getLocale()) })}`}
                         {' · '}
-                        <span title="o resultado oficial do estudo: é o que aparece no cartão da lista e o que o módulo Resultados importa do Excel. O outro método continua calculado e salvo, para comparar — a chave Molde/Gaussiana em Recuperação só muda o que você está vendo." className="underline decoration-dotted underline-offset-2">resultado oficial pelo</span>{' '}
+                        <span title={t('o resultado oficial do estudo: é o que aparece no cartão da lista e o que o módulo Resultados importa do Excel. O outro método continua calculado e salvo, para comparar — a chave Molde/Gaussiana em Recuperação só muda o que você está vendo.')} className="underline decoration-dotted underline-offset-2">{t('resultado oficial pelo')}</span>{' '}
                         <select
-                          title="o resultado oficial do estudo: é o que aparece no cartão da lista e o que o módulo Resultados importa do Excel. O outro método continua calculado e salvo, para comparar — a chave Molde/Gaussiana em Recuperação só muda o que você está vendo."
+                          title={t('o resultado oficial do estudo: é o que aparece no cartão da lista e o que o módulo Resultados importa do Excel. O outro método continua calculado e salvo, para comparar — a chave Molde/Gaussiana em Recuperação só muda o que você está vendo.')}
                           className="rounded border bg-transparent px-1 text-xs border-[var(--color-border)]"
                           value={detail.method}
                           disabled={!isOpen || busy}
                           onChange={(e) => void refreshAfter(run(() => studyApi.update(detail.id, { method: e.target.value as DeconvMethod })))}
                         >
-                          <option value="molde">Molde</option>
-                          <option value="gauss">Gaussiana</option>
+                          <option value="molde">{t('Molde')}</option>
+                          <option value="gauss">{t('Gaussiana')}</option>
                         </select>
                       </p>
                     </>
@@ -333,8 +334,8 @@ export function PostRunStudiesTab({
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {activeStudyId === detail.id ? (
-                    <button type="button" className={btnClass} onClick={onCloseStudy} title="fecha as análises do estudo no workspace; o estudo continua salvo">
-                      Desativar estudo
+                    <button type="button" className={btnClass} onClick={onCloseStudy} title={t('fecha as análises do estudo no workspace; o estudo continua salvo')}>
+                      {t('Desativar estudo')}
                     </button>
                   ) : (
                     <button
@@ -342,22 +343,22 @@ export function PostRunStudiesTab({
                       className={btnPrimaryClass}
                       onClick={() => onOpenStudy(detail.id, 'deconv')}
                       disabled={detail.tokens.length === 0}
-                      title="abre as análises, referências e curvas do estudo no workspace (aba Deconvolução)"
+                      title={t('abre as análises, referências e curvas do estudo no workspace (aba Deconvolução)')}
                     >
-                      Ativar estudo
+                      {t('Ativar estudo')}
                     </button>
                   )}
                   <button type="button" className={btnClass} onClick={() => void exportXlsx()} disabled={busy || detail.tokens.length === 0}>
-                    {exporting ? 'Gerando o Excel… (pode levar ~1 min)' : 'Exportar Excel completo'}
+                    {exporting ? t('Gerando o Excel… (pode levar ~1 min)') : t('Exportar Excel completo')}
                   </button>
                   <button
                     type="button"
                     className={btnClass}
                     onClick={() => void exportXlsx(true)}
                     disabled={busy || detail.tokens.length === 0}
-                    title="o mesmo Excel, só valores — sem negrito, cores nem larguras (tabelas de artigo)"
+                    title={t('o mesmo Excel, só valores — sem negrito, cores nem larguras (tabelas de artigo)')}
                   >
-                    Excel para publicação
+                    {t('Excel para publicação')}
                   </button>
                 </div>
               </div>
@@ -369,16 +370,16 @@ export function PostRunStudiesTab({
                     disabled={busy || openTokens.length === 0}
                     onClick={() =>
                       void refreshAfter(
-                        run(() => studyApi.collect(detail.id, openTokens), 'Workspace guardado no estudo.').then((r) => {
+                        run(() => studyApi.collect(detail.id, openTokens), t('Workspace guardado no estudo.')).then((r) => {
                           // o workspace passa a ser este estudo
                           if (r && activeStudyId !== detail.id) onOpenStudy(detail.id)
                           return r
                         }),
                       )
                     }
-                    title="guarda as análises abertas e as referências, moldes e curvas que elas usam"
+                    title={t('guarda as análises abertas e as referências, moldes e curvas que elas usam')}
                   >
-                    Guardar workspace no estudo{newInWorkspace ? ` (+${newInWorkspace} análises)` : ''}
+                    {newInWorkspace ? t('Guardar workspace no estudo (+{n} análises)', { n: newInWorkspace }) : t('Guardar workspace no estudo')}
                   </button>
                 )}
                 {isOpen ? (
@@ -387,15 +388,15 @@ export function PostRunStudiesTab({
                     className={btnClass}
                     disabled={busy || detail.tokens.length === 0}
                     onClick={() => {
-                      if (window.confirm('Finalizar o estudo? O relatório dos dois métodos fica congelado e as referências e curvas dele saem das listas gerais (continuam aqui). Dá para desfazer depois.'))
-                        void refreshAfter(run(() => studyApi.update(detail.id, { status: 'finalizado' }), 'Estudo finalizado.'))
+                      if (window.confirm(t('Finalizar o estudo? O relatório dos dois métodos fica congelado e as referências e curvas dele saem das listas gerais (continuam aqui). Dá para desfazer depois.')))
+                        void refreshAfter(run(() => studyApi.update(detail.id, { status: 'finalizado' }), t('Estudo finalizado.')))
                     }}
                   >
-                    Finalizar estudo
+                    {t('Finalizar estudo')}
                   </button>
                 ) : (
-                  <button type="button" className={btnClass} disabled={busy} onClick={() => void refreshAfter(run(() => studyApi.update(detail.id, { status: 'aberto' }), 'Finalização desfeita: o estudo voltou a ficar em andamento.'))}>
-                    Desfazer a finalização
+                  <button type="button" className={btnClass} disabled={busy} onClick={() => void refreshAfter(run(() => studyApi.update(detail.id, { status: 'aberto' }), t('Finalização desfeita: o estudo voltou a ficar em andamento.')))}>
+                    {t('Desfazer a finalização')}
                   </button>
                 )}
                 <button
@@ -403,7 +404,7 @@ export function PostRunStudiesTab({
                   className={`${btnClass} ml-auto text-[var(--color-danger,#c0392b)]`}
                   disabled={busy}
                   onClick={() => {
-                    if (window.confirm(`Apagar o estudo "${detail.name}"? Só o estudo: análises, referências, curvas e deconvoluções continuam onde estão.`))
+                    if (window.confirm(t('Apagar o estudo "{nome}"? Só o estudo: análises, referências, curvas e deconvoluções continuam onde estão.', { nome: detail.name })))
                       void run(() => studyApi.remove(detail.id)).then((r) => {
                         if (!r) return
                         if (activeStudyId === detail.id) onCloseStudy()
@@ -413,7 +414,7 @@ export function PostRunStudiesTab({
                       })
                   }}
                 >
-                  Apagar estudo
+                  {t('Apagar estudo')}
                 </button>
               </div>
             </div>
@@ -422,12 +423,12 @@ export function PostRunStudiesTab({
             <div className={cardClass}>
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <h3 className="font-semibold">
-                  Recuperação
-                  {report?.frozen && <span className="ml-2 text-xs font-normal text-[var(--color-text-muted)]">(congelada na finalização)</span>}
+                  {t('Recuperação')}
+                  {report?.frozen && <span className="ml-2 text-xs font-normal text-[var(--color-text-muted)]">{t('(congelada na finalização)')}</span>}
                 </h3>
                 <span className="flex items-center gap-1.5 text-xs text-[var(--color-text-muted)]">
-                ver por
-                <div className="flex gap-1 rounded-full border p-0.5 text-xs border-[var(--color-border)]" role="tablist" aria-label="ver a recuperação pelo método">
+                {t('ver por')}
+                <div className="flex gap-1 rounded-full border p-0.5 text-xs border-[var(--color-border)]" role="tablist" aria-label={t('ver a recuperação pelo método')}>
                   {(['molde', 'gauss'] as const).map((m) => (
                     <button
                       key={m}
@@ -445,18 +446,19 @@ export function PostRunStudiesTab({
                     </button>
                   ))}
                 </div>
-                {viewMethod && viewMethod !== detail.method && <span className="text-[#b26a00]">(comparação — o oficial é {METHOD_LABEL[detail.method]})</span>}
+                {viewMethod && viewMethod !== detail.method && <span className="text-[#b26a00]">{t('(comparação — o oficial é {metodo})', { metodo: METHOD_LABEL[detail.method] })}</span>}
                 </span>
               </div>
               {detail.tokens.length === 0 ? (
                 <p className="text-sm text-[var(--color-text-muted)]">
-                  O estudo está vazio. Abra as análises (aba Análises), faça a deconvolução e use <strong>Guardar workspace no estudo</strong>.
+                  {t('O estudo está vazio. Abra as análises (aba Análises), faça a deconvolução e use')}{' '}
+                  <strong>{t('Guardar workspace no estudo')}</strong>.
                 </p>
               ) : !report ? (
-                <p className="text-sm text-[var(--color-text-muted)]">Calculando…</p>
+                <p className="text-sm text-[var(--color-text-muted)]">{t('Calculando…')}</p>
               ) : groups.length === 0 ? (
                 <p className="text-sm text-[var(--color-text-muted)]">
-                  Nenhuma análise com deconvolução por {viewMethod === 'molde' ? 'molde' : 'gaussiana'} salva.
+                  {viewMethod === 'molde' ? t('Nenhuma análise com deconvolução por molde salva.') : t('Nenhuma análise com deconvolução por gaussiana salva.')}
                 </p>
               ) : (
                 <div className="grid grid-cols-1 gap-4 2xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
@@ -468,13 +470,13 @@ export function PostRunStudiesTab({
               )}
               {report && (report.report.missing_curves.length > 0 || report.report.skipped.length > 0) && (
                 <p className="mt-2 text-xs text-[var(--color-warning,#b26a00)]">
-                  {report.report.missing_curves.length > 0 && `Sem curva para: ${report.report.missing_curves.join(', ')}. `}
-                  {report.report.skipped.length > 0 && `${report.report.skipped.length} análise(s) sem deconvolução salva neste método.`}
+                  {report.report.missing_curves.length > 0 && `${t('Sem curva para: {lista}.', { lista: report.report.missing_curves.join(', ') })} `}
+                  {report.report.skipped.length > 0 && t('{n} análise(s) sem deconvolução salva neste método.', { n: report.report.skipped.length })}
                 </p>
               )}
               {detail.tokens.length > 0 && (
                 <button type="button" className={`${btnClass} mt-3`} onClick={() => onOpenStudy(detail.id, 'relatorio')}>
-                  Relatório detalhado (réplicas, gráficos, massas reais) →
+                  {t('Relatório detalhado (réplicas, gráficos, massas reais) →')}
                 </button>
               )}
             </div>
@@ -487,10 +489,10 @@ export function PostRunStudiesTab({
               <div className="mb-3 flex flex-wrap gap-1 rounded-full border p-0.5 text-xs w-fit border-[var(--color-border)]" role="tablist">
                 {(
                   [
-                    ['analises', `Análises (${detail.tokens.length})`],
-                    ['referencias', `Referências e moldes (${detail.references.length})`],
-                    ['curvas', `Curvas (${detail.curves.length})`],
-                    ['calibracoes', `Calibrações STD (${detail.calibrations.length})`],
+                    ['analises', t('Análises ({n})', { n: detail.tokens.length })],
+                    ['referencias', t('Referências e moldes ({n})', { n: detail.references.length })],
+                    ['curvas', t('Curvas ({n})', { n: detail.curves.length })],
+                    ['calibracoes', t('Calibrações STD ({n})', { n: detail.calibrations.length })],
                   ] as const
                 ).map(([k, label]) => (
                   <button
@@ -515,11 +517,11 @@ export function PostRunStudiesTab({
                   <table className="w-full text-left text-xs">
                     <thead className="text-[var(--color-text-muted)]">
                       <tr>
-                        <th className="py-1 pr-3">Réplica</th>
-                        <th className="py-1 pr-3">Amostra</th>
-                        <th className="py-1 pr-3">Composição</th>
-                        <th className="py-1 pr-3">Massa (mg)</th>
-                        <th className="py-1 pr-3">Deconvoluções</th>
+                        <th className="py-1 pr-3">{t('Réplica')}</th>
+                        <th className="py-1 pr-3">{t('Amostra')}</th>
+                        <th className="py-1 pr-3">{t('Composição')}</th>
+                        <th className="py-1 pr-3">{t('Massa (mg)')}</th>
+                        <th className="py-1 pr-3">{t('Deconvoluções')}</th>
                         <th className="py-1 pr-3">Job</th>
                         <th />
                       </tr>
@@ -556,7 +558,7 @@ export function PostRunStudiesTab({
                               type="button"
                               className={xBtn}
                               disabled={!isOpen || busy}
-                              title="tirar do estudo (a análise continua no job)"
+                              title={t('tirar do estudo (a análise continua no job)')}
                               onClick={() => void refreshAfter(run(() => studyApi.items(detail.id, { remove: { tokens: [a.token] } })))}
                             >
                               ×
@@ -571,14 +573,14 @@ export function PostRunStudiesTab({
 
               {section === 'referencias' && (
                 <ul className="flex flex-col gap-1 text-sm">
-                  {detail.references.length === 0 && <li className="text-xs text-[var(--color-text-muted)]">Nenhuma referência guardada.</li>}
+                  {detail.references.length === 0 && <li className="text-xs text-[var(--color-text-muted)]">{t('Nenhuma referência guardada.')}</li>}
                   {detail.references.map((r) => (
                     <li key={r.id} className="flex items-center justify-between gap-2 border-t py-1 border-[var(--color-border)]">
                       <span>
                         <strong>{r.name}</strong>
                         <span className="text-xs text-[var(--color-text-muted)]">
                           {' '}
-                          · {r.n_runs} corridas · {r.has_template ? 'com molde' : 'sem molde'} ·{' '}
+                          · {t('{n} corridas', { n: r.n_runs })} · {r.has_template ? t('com molde') : t('sem molde')} ·{' '}
                           {r.peaks.map((p) => (p.mu_c !== null ? `${p.mu_c.toFixed(0)} °C` : '')).join(', ')} · {r.cycle_label}
                         </span>
                       </span>
@@ -586,7 +588,7 @@ export function PostRunStudiesTab({
                         type="button"
                         className={xBtn}
                         disabled={!isOpen || busy}
-                        title="tirar do estudo"
+                        title={t('tirar do estudo')}
                         onClick={() => void refreshAfter(run(() => studyApi.items(detail.id, { remove: { reference_ids: [r.id] } })))}
                       >
                         ×
@@ -598,14 +600,14 @@ export function PostRunStudiesTab({
 
               {section === 'curvas' && (
                 <ul className="flex flex-col gap-1 text-sm">
-                  {detail.curves.length === 0 && <li className="text-xs text-[var(--color-text-muted)]">Nenhuma curva guardada.</li>}
+                  {detail.curves.length === 0 && <li className="text-xs text-[var(--color-text-muted)]">{t('Nenhuma curva guardada.')}</li>}
                   {detail.curves.map((c) => (
                     <li key={c.id} className="flex items-center justify-between gap-2 border-t py-1 border-[var(--color-border)]">
                       <span>
                         <strong>{c.name}</strong>
                         <span className="text-xs text-[var(--color-text-muted)]">
                           {' '}
-                          · {c.component || 'amostra'} · {METHOD_LABEL[c.method]} · {c.model} · {c.n_points} pontos
+                          · {c.component || t('amostra')} · {METHOD_LABEL[c.method]} · {c.model} · {t('{n} pontos', { n: c.n_points })}
                           {c.r2 !== null && ` · R² ${c.r2.toFixed(4)}`}
                         </span>
                         {c.equation && <span className="block font-mono text-[11px] text-[var(--color-text-muted)]">{c.equation}</span>}
@@ -614,7 +616,7 @@ export function PostRunStudiesTab({
                         type="button"
                         className={xBtn}
                         disabled={!isOpen || busy}
-                        title="tirar do estudo"
+                        title={t('tirar do estudo')}
                         onClick={() => void refreshAfter(run(() => studyApi.items(detail.id, { remove: { curve_ids: [c.id] } })))}
                       >
                         ×
@@ -626,15 +628,15 @@ export function PostRunStudiesTab({
 
               {section === 'calibracoes' && (
                 <div className="flex flex-col gap-2 text-sm">
-                  <p className="text-xs text-[var(--color-text-muted)]">Calibrações de padrão STD (área → mg do FID) usadas no estudo — vão para o Excel com os pontos.</p>
+                  <p className="text-xs text-[var(--color-text-muted)]">{t('Calibrações de padrão STD (área → mg do FID) usadas no estudo — vão para o Excel com os pontos.')}</p>
                   <ul className="flex flex-col gap-1">
                     {detail.calibrations.map((c) => (
                       <li key={c.id} className="flex items-center justify-between gap-2 border-t py-1 border-[var(--color-border)]">
                         <span>
-                          <strong>{c.name || `Calibração ${c.id}`}</strong>
+                          <strong>{c.name || t('Calibração {id}', { id: c.id })}</strong>
                           <span className="text-xs text-[var(--color-text-muted)]">
                             {' '}
-                            · {c.mode} {c.r2 !== null && `· R² ${c.r2.toFixed(4)}`} · {new Date(c.validated_at).toLocaleDateString('pt-BR')}
+                            · {c.mode} {c.r2 !== null && `· R² ${c.r2.toFixed(4)}`} · {new Date(c.validated_at).toLocaleDateString(getLocale())}
                           </span>
                         </span>
                         <button
@@ -656,12 +658,12 @@ export function PostRunStudiesTab({
                         e.target.value && void refreshAfter(run(() => studyApi.items(detail.id, { add: { calibration_ids: [Number(e.target.value)] } })))
                       }
                     >
-                      <option value="">+ adicionar calibração do FID…</option>
+                      <option value="">{t('+ adicionar calibração do FID…')}</option>
                       {calibrations
                         .filter((c) => !detail.calibration_ids.includes(c.id))
                         .map((c) => (
                           <option key={c.id} value={c.id}>
-                            {c.name || `Calibração ${c.id}`} {c.is_active ? '(vigente)' : ''} — {new Date(c.validated_at).toLocaleDateString('pt-BR')}
+                            {c.name || t('Calibração {id}', { id: c.id })} {c.is_active ? t('(vigente)') : ''} — {new Date(c.validated_at).toLocaleDateString(getLocale())}
                           </option>
                         ))}
                     </select>

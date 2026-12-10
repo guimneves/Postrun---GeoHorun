@@ -1,8 +1,8 @@
 {
   "name": "@horun/design-system",
   "private": true,
-  "version": "0.1.0",
-  "description": "Tokens de tema, ThemeProvider/ThemeToggle e rodapé padrão compartilhados por todos os módulos do Horun.",
+  "version": "0.2.0",
+  "description": "Tokens de tema, ThemeProvider/ThemeToggle, idioma PT/EN (t, LanguageToggle) e rodapé padrão compartilhados por todos os módulos do Horun.",
   "type": "module",
   "main": "src/index.ts",
   "peerDependencies": {

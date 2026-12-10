@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { t } from '@horun/design-system'
 import { ApiError } from '../api/client'
 import { postrunApi, type AnalysisSummary } from '../api/postrun'
 
@@ -45,7 +46,7 @@ export function PostRunMassEdit({
     const text = value.trim().replace(',', '.')
     const mass = text ? Number(text) : null
     if (mass !== null && !(mass > 0)) {
-      setError('massa inválida')
+      setError(t('massa inválida'))
       return
     }
     setBusy(true)
@@ -55,7 +56,7 @@ export function PostRunMassEdit({
       onSaved(updated)
       setEditing(false)
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'erro ao salvar')
+      setError(err instanceof ApiError ? err.message : t('erro ao salvar'))
     } finally {
       setBusy(false)
     }
@@ -63,7 +64,7 @@ export function PostRunMassEdit({
 
   if (!editing) {
     const bad = !(massMg != null && massMg > 0)
-    const original = originalMassMg != null ? ` (gravada no arquivo; original ${originalMassMg.toFixed(3)} mg)` : ''
+    const original = originalMassMg != null ? ` ${t('(gravada no arquivo; original {mass} mg)', { mass: originalMassMg.toFixed(3) })}` : ''
     return (
       <>
       <button
@@ -72,7 +73,9 @@ export function PostRunMassEdit({
         className={`font-medium underline decoration-dotted underline-offset-2 hover:text-[var(--color-primary)] ${className}`}
         style={{ color: bad ? 'var(--color-danger)' : undefined }}
         title={
-          (manual ? `massa corrigida na tela${original}` : bad ? 'massa zero no arquivo' : 'massa do arquivo') + ' — clique para editar'
+          t('{what} — clique para editar', {
+            what: manual ? `${t('massa corrigida na tela')}${original}` : bad ? t('massa zero no arquivo') : t('massa do arquivo'),
+          })
         }
       >
         {massMg != null ? `${massMg.toFixed(3)} mg` : '— mg'}
@@ -80,7 +83,7 @@ export function PostRunMassEdit({
       </button>
       {note && (
         <span className="ml-1 text-[10px] text-[var(--color-warning,var(--color-danger))]" title={note}>
-          ⚠ só no Horun
+          {t('⚠ só no Horun')}
         </span>
       )}
       </>
@@ -93,7 +96,7 @@ export function PostRunMassEdit({
         inputMode="decimal"
         className="w-20 rounded border px-1 py-0.5 text-xs border-[var(--color-border)] bg-[var(--color-bg)] text-[var(--color-text)]"
         value={value}
-        placeholder={originalMassMg != null ? `${originalMassMg} (original)` : fileMassMg != null ? `${fileMassMg} (.B00)` : 'mg'}
+        placeholder={originalMassMg != null ? t('{mass} (original)', { mass: originalMassMg }) : fileMassMg != null ? `${fileMassMg} (.B00)` : 'mg'}
         onChange={(e) => setValue(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === 'Enter') void save()
@@ -102,16 +105,16 @@ export function PostRunMassEdit({
         disabled={busy}
       />
       <span className="text-[10px] text-[var(--color-text-dim)]">mg</span>
-      <button type="button" className="px-1 text-[var(--color-primary)]" onClick={() => void save()} disabled={busy} title="salvar">
+      <button type="button" className="px-1 text-[var(--color-primary)]" onClick={() => void save()} disabled={busy} title={t('salvar')}>
         ✓
       </button>
-      <button type="button" className="px-1 text-[var(--color-text-dim)]" onClick={() => setEditing(false)} disabled={busy} title="cancelar">
+      <button type="button" className="px-1 text-[var(--color-text-dim)]" onClick={() => setEditing(false)} disabled={busy} title={t('cancelar')}>
         ✕
       </button>
       {error ? (
         <span className="text-[10px] text-[var(--color-danger)]">{error}</span>
       ) : (
-        <span className="text-[10px] text-[var(--color-text-dim)]">grava também no .B00 · vazio = massa original</span>
+        <span className="text-[10px] text-[var(--color-text-dim)]">{t('grava também no .B00 · vazio = massa original')}</span>
       )}
     </span>
   )

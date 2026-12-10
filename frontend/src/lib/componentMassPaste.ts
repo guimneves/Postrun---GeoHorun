@@ -12,6 +12,7 @@
  * O nome casa com o arquivo (com ou sem .B00) ou com a amostra; se não casar
  * exato, aceita um trecho que aponte para uma única réplica.
  */
+import { t } from '@horun/design-system'
 import { parseMassNumber, splitColumns } from './weighingPaste'
 
 export interface MassPasteRun {
@@ -38,11 +39,11 @@ function findRun(name: string, runs: MassPasteRun[]): MassPasteRun | string {
   if (exact.length === 1) return exact[0]
   const bySample = runs.filter((r) => norm(r.sample) === n)
   if (bySample.length === 1) return bySample[0]
-  if (bySample.length > 1) return `"${name}" é a amostra de ${bySample.length} réplicas — use o nome do arquivo`
+  if (bySample.length > 1) return t('"{name}" é a amostra de {n} réplicas — use o nome do arquivo', { name, n: bySample.length })
   const partial = runs.filter((r) => norm(r.filename).includes(n))
   if (partial.length === 1) return partial[0]
-  if (partial.length > 1) return `"${name}" casa com ${partial.length} réplicas — use o nome completo do arquivo`
-  return `"${name}" não é nenhuma réplica deste relatório`
+  if (partial.length > 1) return t('"{name}" casa com {n} réplicas — use o nome completo do arquivo', { name, n: partial.length })
+  return t('"{name}" não é nenhuma réplica deste relatório', { name })
 }
 
 export function parseComponentMasses(text: string, runs: MassPasteRun[]): MassPasteResult {
@@ -71,7 +72,7 @@ export function parseComponentMasses(text: string, runs: MassPasteRun[]): MassPa
     if (!cells[0] || parseMassNumber(cells[0]) !== null) {
       // sem nome (célula vazia ou já um número): próxima réplica, na ordem da tabela
       if (nextUnnamed >= runs.length) {
-        errors.push(`Linha ${line}: há mais linhas sem nome do que réplicas (${runs.length}).`)
+        errors.push(t('Linha {line}: há mais linhas sem nome do que réplicas ({n}).', { line, n: runs.length }))
         return
       }
       run = runs[nextUnnamed++]
@@ -79,7 +80,7 @@ export function parseComponentMasses(text: string, runs: MassPasteRun[]): MassPa
     } else {
       const found = findRun(cells[0] ?? '', runs)
       if (typeof found === 'string') {
-        errors.push(`Linha ${line}: ${found}.`)
+        errors.push(t('Linha {line}: {msg}.', { line, msg: found }))
         return
       }
       run = found
@@ -94,17 +95,17 @@ export function parseComponentMasses(text: string, runs: MassPasteRun[]): MassPa
       const name = pair ? pair[1].toUpperCase() : (header?.[k] ?? run.materials[k])
       const value = parseMassNumber(pair ? pair[2] : cell)
       if (!name) {
-        errors.push(`Linha ${line}: a coluna ${k + 2} não tem componente (cabeçalho ou "PEAD 1,012").`)
+        errors.push(t('Linha {line}: a coluna {col} não tem componente (cabeçalho ou "PEAD 1,012").', { line, col: k + 2 }))
         return
       }
       if (value === null || value <= 0) {
-        errors.push(`Linha ${line}: "${cell}" não é uma massa válida.`)
+        errors.push(t('Linha {line}: "{cell}" não é uma massa válida.', { line, cell }))
         return
       }
       masses[name] = fmtMass(value)
     }
     if (!Object.keys(masses).length) {
-      errors.push(`Linha ${line}: ${run.filename} sem nenhuma massa.`)
+      errors.push(t('Linha {line}: {file} sem nenhuma massa.', { line, file: run.filename }))
       return
     }
     edits[run.token] = masses

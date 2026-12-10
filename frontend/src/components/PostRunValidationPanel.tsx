@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { getLocale, t } from '@horun/design-system'
 import { ApiError } from '../api/client'
 import {
   studyApi,
@@ -69,7 +70,7 @@ export function PostRunValidationPanel({
       if (ok) setMessage(ok)
       return r
     } catch (err) {
-      setMessage(err instanceof ApiError ? err.message : 'Erro na validação')
+      setMessage(err instanceof ApiError ? err.message : t('Erro na validação'))
       return null
     } finally {
       setBusy(false)
@@ -78,7 +79,7 @@ export function PostRunValidationPanel({
 
   async function save(blind = config?.blind ?? false) {
     const clean = Object.fromEntries(Object.entries(roles).filter(([, r]) => r !== 'nenhum')) as Record<string, ValidationRole>
-    const c = await act(() => studyApi.setValidationConfig(studyId, { roles: clean, blind }), 'Papéis guardados.')
+    const c = await act(() => studyApi.setValidationConfig(studyId, { roles: clean, blind }), t('Papéis guardados.'))
     if (c) {
       setConfig(c)
       setRoles(c.roles)
@@ -94,12 +95,11 @@ export function PostRunValidationPanel({
   async function reveal() {
     if (
       !window.confirm(
-        'Revelar as composições e as massas adicionadas? As massas encontradas agora ficam guardadas como a resposta cega, ' +
-          'e o conjunto de validação fica travado. Não dá para voltar.',
+        t('Revelar as composições e as massas adicionadas? As massas encontradas agora ficam guardadas como a resposta cega, e o conjunto de validação fica travado. Não dá para voltar.'),
       )
     )
       return
-    const r = await act(() => studyApi.revealValidation(studyId, method), 'Respostas reveladas.')
+    const r = await act(() => studyApi.revealValidation(studyId, method), t('Respostas reveladas.'))
     if (r) {
       setReport(r)
       setConfig(r.config)
@@ -115,7 +115,7 @@ export function PostRunValidationPanel({
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <span className="rounded-full bg-[var(--color-surface)] px-2.5 py-1">
-          {count('calibracao')} calibração · {count('validacao')} validação
+          {t('{nc} calibração · {nv} validação', { nc: count('calibracao'), nv: count('validacao') })}
         </span>
         {config?.blind && (
           <span
@@ -123,8 +123,8 @@ export function PostRunValidationPanel({
             style={{ background: 'var(--color-primary-soft)', color: 'var(--color-primary)' }}
           >
             {revealed
-              ? `modo cego · revelado em ${new Date(config.revealed_at as string).toLocaleString('pt-BR')} por ${config.revealed_by}`
-              : 'modo cego ligado'}
+              ? t('modo cego · revelado em {quando} por {quem}', { quando: new Date(config.revealed_at as string).toLocaleString(getLocale()), quem: config.revealed_by ?? '' })
+              : t('modo cego ligado')}
           </span>
         )}
         {message && <span className="text-[var(--color-text-muted)]">{message}</span>}
@@ -132,12 +132,11 @@ export function PostRunValidationPanel({
 
       {/* papéis */}
       <details className="rounded-xl border border-[var(--color-border)] p-3" open={!config || Object.keys(config.roles).length === 0}>
-        <summary className="cursor-pointer text-sm font-medium">Papel de cada análise</summary>
+        <summary className="cursor-pointer text-sm font-medium">{t('Papel de cada análise')}</summary>
         <p className="mt-2 text-xs text-[var(--color-text-muted)]">
-          <strong>Calibração</strong>: as corridas das curvas. <strong>Validação</strong>: corridas independentes,
-          quantificadas pelas curvas e comparadas com a massa pesada. Uma corrida tem um papel só; se uma de validação for
-          ponto de uma curva, ela sai das métricas.
-          {hidden && ' No modo cego, os nomes das corridas de validação ficam escondidos.'}
+          <strong>{t('Calibração')}</strong>{t(': as corridas das curvas.')} <strong>{t('Validação')}</strong>
+          {t(': corridas independentes, quantificadas pelas curvas e comparadas com a massa pesada. Uma corrida tem um papel só; se uma de validação for ponto de uma curva, ela sai das métricas.')}
+          {hidden && ` ${t('No modo cego, os nomes das corridas de validação ficam escondidos.')}`}
         </p>
         <div className="mt-2 max-h-[300px] overflow-auto">
           <table className="w-full text-left text-sm">
@@ -149,7 +148,7 @@ export function PostRunValidationPanel({
                   <tr key={a.token} className="border-t border-[var(--color-border)]">
                     <td className="py-1 pr-3">
                       {masked ? (
-                        <span className="italic text-[var(--color-text-dim)]">corrida de validação (nome escondido)</span>
+                        <span className="italic text-[var(--color-text-dim)]">{t('corrida de validação (nome escondido)')}</span>
                       ) : (
                         <>
                           <span className="block">{a.summary?.sample ?? a.token}</span>
@@ -160,13 +159,13 @@ export function PostRunValidationPanel({
                     <td className="py-1 text-right">
                       <Segmented
                         size="xs"
-                        ariaLabel="papel"
+                        ariaLabel={t('papel')}
                         value={role}
                         onChange={(v) => setRoles((prev) => ({ ...prev, [a.token]: v }))}
                         options={[
                           { value: 'nenhum', label: '—', disabled: !editable || revealed },
-                          { value: 'calibracao', label: 'calibração', disabled: !editable || (revealed && role === 'validacao') },
-                          { value: 'validacao', label: 'validação', disabled: !editable || revealed },
+                          { value: 'calibracao', label: t('calibração'), disabled: !editable || (revealed && role === 'validacao') },
+                          { value: 'validacao', label: t('validação'), disabled: !editable || revealed },
                         ]}
                       />
                     </td>
@@ -179,12 +178,12 @@ export function PostRunValidationPanel({
         {editable && (
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <button type="button" className={btnClass} disabled={busy || !dirty} onClick={() => void save()}>
-              Guardar papéis
+              {t('Guardar papéis')}
             </button>
             {!revealed && (
               <label className="flex items-center gap-1.5 text-xs text-[var(--color-text-muted)]">
                 <input type="checkbox" checked={!!config?.blind} disabled={busy} onChange={(e) => void save(e.target.checked)} />
-                modo cego — esconder composição, massa adicionada e recuperação das corridas de validação até revelar
+                {t('modo cego — esconder composição, massa adicionada e recuperação das corridas de validação até revelar')}
               </label>
             )}
           </div>
@@ -193,11 +192,11 @@ export function PostRunValidationPanel({
 
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" className={btnPrimaryClass} disabled={busy || count('validacao') === 0} onClick={() => void quantify()}>
-          Quantificar a validação
+          {t('Quantificar a validação')}
         </button>
         {hidden && report && editable && (
           <button type="button" className={btnClass} disabled={busy} onClick={() => void reveal()}>
-            Revelar as respostas…
+            {t('Revelar as respostas…')}
           </button>
         )}
       </div>
@@ -226,14 +225,14 @@ function ValidationResult({ report }: { report: ValidationReport }) {
             <thead className="text-xs text-[var(--color-text-muted)]">
               <tr>
                 <th className="py-1 pr-3">Material</th>
-                <th className="py-1 pr-3">n (dias)</th>
-                <th className="py-1 pr-3">Recuperação</th>
-                <th className="py-1 pr-3">Viés</th>
+                <th className="py-1 pr-3">{t('n (dias)')}</th>
+                <th className="py-1 pr-3">{t('Recuperação')}</th>
+                <th className="py-1 pr-3">{t('Viés')}</th>
                 <th className="py-1 pr-3">RMSEP</th>
-                <th className="py-1 pr-3" title="ANOVA de um fator, dia como fator, sobre a recuperação %">
-                  s_r · s_entre dias · s_PI
+                <th className="py-1 pr-3" title={t('ANOVA de um fator, dia como fator, sobre a recuperação %')}>
+                  {t('s_r · s_entre dias · s_PI')}
                 </th>
-                <th className="py-1 pr-3">Encontrada = a + b × adicionada</th>
+                <th className="py-1 pr-3">{t('Encontrada = a + b × adicionada')}</th>
               </tr>
             </thead>
             <tbody>
@@ -270,7 +269,7 @@ function ValidationResult({ report }: { report: ValidationReport }) {
                   <td className="py-1 pr-3 tabular-nums text-xs">
                     {m.slope !== null && m.intercept !== null
                       ? `${fmtNum(m.intercept)} + ${m.slope.toFixed(3)} × m (R² ${m.r2?.toFixed(4) ?? '—'})`
-                      : '— (precisa de 3+ pontos com massas adicionadas diferentes)'}
+                      : t('— (precisa de 3+ pontos com massas adicionadas diferentes)')}
                   </td>
                 </tr>
               ))}
@@ -285,12 +284,12 @@ function ValidationResult({ report }: { report: ValidationReport }) {
         <table className="w-full text-left text-sm">
           <thead className="text-xs text-[var(--color-text-muted)]">
             <tr>
-              <th className="py-1 pr-3">Corrida</th>
-              <th className="py-1 pr-3">Dia</th>
+              <th className="py-1 pr-3">{t('Corrida')}</th>
+              <th className="py-1 pr-3">{t('Dia')}</th>
               <th className="py-1 pr-3">Material</th>
-              <th className="py-1 pr-3">Encontrada (mg)</th>
-              <th className="py-1 pr-3">Adicionada (mg)</th>
-              <th className="py-1 pr-3">Recuperação</th>
+              <th className="py-1 pr-3">{t('Encontrada (mg)')}</th>
+              <th className="py-1 pr-3">{t('Adicionada (mg)')}</th>
+              <th className="py-1 pr-3">{t('Recuperação')}</th>
             </tr>
           </thead>
           <tbody>
@@ -304,7 +303,7 @@ function ValidationResult({ report }: { report: ValidationReport }) {
                         <span className="font-mono text-xs">{r.label}</span>
                         {r.reason && <span className="block text-[11px] text-[var(--color-warning)]">{r.reason}</span>}
                         {r.changed_since_reveal && (
-                          <span className="block text-[11px] text-[var(--color-danger)]">mudou depois da revelação</span>
+                          <span className="block text-[11px] text-[var(--color-danger)]">{t('mudou depois da revelação')}</span>
                         )}
                       </td>
                       <td className="py-1 pr-3 align-top text-xs" rowSpan={Math.max(1, r.materials.length)}>{r.day}</td>
@@ -346,7 +345,7 @@ function FoundVsAdded({ report, colorOf }: { report: ValidationReport; colorOf: 
   return (
     <div className="flex flex-col items-center">
       <ExportFigure name="encontrada_x_adicionada" className="w-full max-w-xl">
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Massa encontrada × adicionada">
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label={t('Massa encontrada × adicionada')}>
         {band !== null && (
           <polygon
             points={`${sx(0)},${sy(0)} ${sx(vmax)},${sy(vmax * (1 + band))} ${sx(vmax)},${sy(vmax * (1 - band))}`}
@@ -376,18 +375,18 @@ function FoundVsAdded({ report, colorOf }: { report: ValidationReport; colorOf: 
                 stroke={colorOf(p.material)} strokeWidth={1} />
             )}
             <circle cx={sx(p.added_mg)} cy={sy(p.found_mg)} r={3.6} fill={colorOf(p.material)}>
-              <title>{`${p.material}: adicionada ${fmtNum(p.added_mg)} mg · encontrada ${fmtNum(p.found_mg)} mg`}</title>
+              <title>{t('{material}: adicionada {a} mg · encontrada {e} mg', { material: p.material, a: fmtNum(p.added_mg), e: fmtNum(p.found_mg) })}</title>
             </circle>
           </g>
         ))}
-        <text x={(L + W - R) / 2} y={H - 8} textAnchor="middle" fontSize={11} fill="var(--color-text-muted)">massa adicionada (mg)</text>
+        <text x={(L + W - R) / 2} y={H - 8} textAnchor="middle" fontSize={11} fill="var(--color-text-muted)">{t('massa adicionada (mg)')}</text>
         <text x={14} y={(T + H - B) / 2} textAnchor="middle" fontSize={11} fill="var(--color-text-muted)"
-          transform={`rotate(-90 14 ${(T + H - B) / 2})`}>massa encontrada (mg)</text>
+          transform={`rotate(-90 14 ${(T + H - B) / 2})`}>{t('massa encontrada (mg)')}</text>
       </svg>
       </ExportFigure>
       <p className="text-center text-[11px] text-[var(--color-text-muted)]">
-        tracejada = 1:1 · linhas coloridas = regressão de cada material · barras = U95 de cada ponto
-        {band !== null && ` · faixa = ± ${(100 * band).toFixed(1)} % (U95 relativo médio)`}
+        {t('tracejada = 1:1 · linhas coloridas = regressão de cada material · barras = U95 de cada ponto')}
+        {band !== null && t(' · faixa = ± {v} % (U95 relativo médio)', { v: (100 * band).toFixed(1) })}
       </p>
     </div>
   )

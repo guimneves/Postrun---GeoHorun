@@ -1,4 +1,5 @@
 import nqtrLogo from './assets/nqtr-logo.png'
+import { t } from './i18n'
 
 interface HorunFooterProps {
   /** Nome público do módulo, ex. "Horun · RE7S". */
@@ -22,7 +23,7 @@ export function HorunFooter({ moduleName, author = 'Guilherme M. Neves' }: Horun
         <span>NQTR, IQ-UFRJ</span>
       </div>
       <div>
-        {moduleName} — um projeto <strong>Horun</strong> — {author}
+        {moduleName} — {t('um projeto')} <strong>Horun</strong> — {author}
       </div>
     </footer>
   )

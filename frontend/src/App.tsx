@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { HorunFooter, ThemeProvider, ThemeToggle } from '@horun/design-system'
+import { HorunFooter, LanguageToggle, ThemeProvider, ThemeToggle, t } from '@horun/design-system'
 import { AuthProvider, useAuth } from './auth/AuthContext'
 import { PostRunPage } from './pages/PostRunPage'
 import { AgentPanel } from './components/AgentPanel'
@@ -70,7 +70,7 @@ function AppHeader() {
         <div className="flex min-w-0 items-center gap-3">
           <a
             href="/"
-            title="Voltar ao Horun"
+            title={t('Voltar ao Horun')}
             className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-surface)] hover:text-[var(--color-text)]"
           >
             <IconArrowLeft />
@@ -83,7 +83,7 @@ function AppHeader() {
               PostRun <span className="text-[var(--color-flame)]">·</span> GeoHorun
             </h1>
             <p className="hidden truncate text-xs text-[var(--color-text-muted)] sm:block">
-              Rock-Eval 7S · pós-corrida
+              {t('Rock-Eval 7S · pós-corrida')}
             </p>
           </div>
         </div>
@@ -91,7 +91,7 @@ function AppHeader() {
           {user && (
             <div
               className="hidden items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-bg-elevated)] py-1 pl-1 pr-3 md:flex"
-              title={`nível ${user.level} no Horun`}
+              title={t('nível {level} no Horun', { level: user.level })}
             >
               <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[var(--color-primary)] text-[11px] font-semibold text-[var(--color-primary-contrast)]">
                 {initials}
@@ -99,7 +99,7 @@ function AppHeader() {
               <span className="flex flex-col leading-tight">
                 <span className="text-xs font-medium text-[var(--color-text)]">{user.username}</span>
                 <span className="text-[10px] text-[var(--color-text-muted)]">
-                  {user.role === 'admin' ? 'Coordenação' : 'Colaborador(a)'}
+                  {user.role === 'admin' ? t('Coordenação') : t('Colaborador(a)')}
                 </span>
               </span>
             </div>
@@ -108,14 +108,15 @@ function AppHeader() {
             <button
               type="button"
               onClick={() => setAgentOpen(true)}
-              title="Agente Horun do PC do Rock-Eval: código de instalação e instalações conectadas"
+              title={t('Agente Horun do PC do Rock-Eval: código de instalação e instalações conectadas')}
               className="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5 text-sm text-[var(--color-text)] transition-colors hover:bg-[var(--color-bg-elevated)]"
             >
               <IconAgent size={15} />
-              <span className="hidden sm:inline">Agente</span>
+              <span className="hidden sm:inline">{t('Agente')}</span>
             </button>
           )}
           <ThemeToggle />
+          <LanguageToggle />
         </div>
       </div>
     </header>

@@ -1,4 +1,5 @@
 import { replicateGroups, sampleOf } from '../lib/replicates'
+import { getLocale, t, fillNodes } from '@horun/design-system'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ApiError } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
@@ -154,7 +155,7 @@ function downloadCsv(filename: string, rows: (string | number)[][]) {
  * continua sendo trabalho do GeoWorks). */
 /** Ciclo de uma análise: o nome do ciclo no arquivo (CyclN — BASIC, tabaco200…). */
 function cycleOf(a: { cycle_name: string }): string {
-  return a.cycle_name?.trim() || 'sem ciclo'
+  return a.cycle_name?.trim() || t('sem ciclo')
 }
 
 /** Método do equipamento de uma análise: o CyclT do arquivo (BULK ROCK,
@@ -164,7 +165,7 @@ function methodOf(a: { method_folder: string; token: string; filename: string })
   if (a.method_folder?.trim()) return a.method_folder.trim().toUpperCase()
   const parts = a.token.split('/')
   if (parts.length > 2) return parts[parts.length - 2].toUpperCase()
-  return (a.filename.match(/\.([A-Za-z])00$/)?.[0] ?? '').toUpperCase() || 'sem método'
+  return (a.filename.match(/\.([A-Za-z])00$/)?.[0] ?? '').toUpperCase() || t('sem método')
 }
 
 export function PostRunPage() {
@@ -318,7 +319,7 @@ export function PostRunPage() {
       .then(setJobsList)
       .catch((err) => {
         setJobsList([])
-        setLoadError(err instanceof ApiError ? err.message : 'Erro ao listar os jobs')
+        setLoadError(err instanceof ApiError ? err.message : t('Erro ao listar os jobs'))
       })
   }
   useEffect(reloadJobs, [])
@@ -339,7 +340,7 @@ export function PostRunPage() {
       })
       .catch((err) => {
         if (request === analysesRequest.current)
-          setLoadError(err instanceof ApiError ? err.message : 'Erro ao listar análises')
+          setLoadError(err instanceof ApiError ? err.message : t('Erro ao listar análises'))
       })
       .finally(() => {
         if (request === analysesRequest.current) setLoadingAnalyses(false)
@@ -386,12 +387,13 @@ export function PostRunPage() {
     setDetails((prev) => Object.fromEntries(Object.entries(prev).filter(([t]) => !changed.has(t))))
     scan.rescan()
     const codes = new Set(result.items.filter((i) => i.status === 'done' && i.code).map((i) => i.code))
+    const changedParts = [
+      t('{n} análise(s) trocada(s)', { n: result.done }),
+      ...(result.failed ? [t('{n} não trocada(s)', { n: result.failed })] : []),
+      ...(result.skipped ? [t('{n} ignorada(s)', { n: result.skipped })] : []),
+    ]
     setMessage(
-      (result.code ? `Amostra ${result.code}` : `${codes.size} amostra(s)`) +
-        `: ${result.done} análise(s) trocada(s)` +
-        (result.failed ? `, ${result.failed} não trocada(s)` : '') +
-        (result.skipped ? `, ${result.skipped} ignorada(s)` : '') +
-        '.',
+      `${result.code ? t('Amostra {code}', { code: result.code }) : t('{n} amostra(s)', { n: codes.size })}: ${changedParts.join(', ')}.`,
     )
   }
 
@@ -402,12 +404,12 @@ export function PostRunPage() {
     const moved = new Map<string, string>()
     for (const item of result.items) if (item.status === 'done' && item.new_token) moved.set(item.token, item.new_token)
     replaceTokens(moved)
-    setMessage(
-      `Mover em lote para ${result.job}: ${result.done} movida(s)` +
-        (result.failed ? `, ${result.failed} não movida(s)` : '') +
-        (result.skipped ? `, ${result.skipped} ignorada(s)` : '') +
-        '.',
-    )
+    const movedParts = [
+      t('{n} movida(s)', { n: result.done }),
+      ...(result.failed ? [t('{n} não movida(s)', { n: result.failed })] : []),
+      ...(result.skipped ? [t('{n} ignorada(s)', { n: result.skipped })] : []),
+    ]
+    setMessage(`${t('Mover em lote para {job}:', { job: result.job })} ${movedParts.join(', ')}.`)
   }
 
   function replaceTokens(map: Map<string, string>) {
@@ -482,7 +484,7 @@ export function PostRunPage() {
       if (goTo) setTab(goTo)
     } catch (err) {
       rememberStudy(null)
-      setMessage(err instanceof ApiError ? err.message : 'Erro ao abrir o estudo')
+      setMessage(err instanceof ApiError ? err.message : t('Erro ao abrir o estudo'))
     }
   }
 
@@ -527,7 +529,7 @@ export function PostRunPage() {
         })
         setDetailErrors((prev) => {
           const next = { ...prev }
-          for (const item of items) if (!item.ok) next[item.token] = item.error || 'Erro ao ler análise'
+          for (const item of items) if (!item.ok) next[item.token] = item.error || t('Erro ao ler análise')
           return next
         })
       })
@@ -802,7 +804,7 @@ export function PostRunPage() {
         return next
       })
     } catch (err) {
-      setMessage(err instanceof ApiError ? err.message : 'Erro ao calcular a área')
+      setMessage(err instanceof ApiError ? err.message : t('Erro ao calcular a área'))
     }
   }
 
@@ -871,7 +873,7 @@ export function PostRunPage() {
       return next
     })
     setApplyTargets(new Set())
-    setMessage(`Região aplicada em ${entries.length} análise(s) — confira e toque em Salvar para gravar.`)
+    setMessage(t('Região aplicada em {n} análise(s) — confira e toque em Salvar para gravar.', { n: entries.length }))
     void previewDrafts(entries)
   }
 
@@ -928,15 +930,16 @@ export function PostRunPage() {
         return next
       })
       setMessage(
-        `Salvo: ${upserts.length} região(ões)` +
-          (deleteIds.length ? `, ${deleteIds.length} removida(s)` : '') +
+        t('Salvo: {n} região(ões)', { n: upserts.length }) +
+          (deleteIds.length ? `, ${t('{n} removida(s)', { n: deleteIds.length })}` : '') +
           (deconvUpserts.length || deconvDeletes.length
-            ? `; ${deconvUpserts.length} deconvolução(ões)` + (deconvDeletes.length ? `, ${deconvDeletes.length} removida(s)` : '')
+            ? `; ${t('{n} deconvolução(ões)', { n: deconvUpserts.length })}` +
+              (deconvDeletes.length ? `, ${t('{n} removida(s)', { n: deconvDeletes.length })}` : '')
             : '') +
           '.',
       )
     } catch (err) {
-      setMessage(err instanceof ApiError ? err.message : 'Erro ao salvar — nada foi gravado, tente de novo')
+      setMessage(err instanceof ApiError ? err.message : t('Erro ao salvar — nada foi gravado, tente de novo'))
     } finally {
       setBusy(false)
     }
@@ -1067,12 +1070,12 @@ export function PostRunPage() {
             vals.length
               ? [{
                   idx: c.idx, values: vals.map((v, i) => v + base[i]), color: materialColor(activeDeconv!.result.peaks[k]?.name ?? '', activeDeconv!.result.peaks.map((q) => q.name)), width: 1.2,
-                  dash: '2 3', label: `${activeDeconv!.result.peaks[k]?.name} · molde do puro`,
+                  dash: '2 3', label: t('{name} · molde do puro', { name: activeDeconv!.result.peaks[k]?.name ?? '' }),
                 }]
               : [],
           )
         : []),
-      { idx: c.idx, values: c.fitted.map((v, i) => v + base[i]), color: 'var(--color-text)', width: 1.2, dash: '5 3', label: 'soma dos picos' },
+      { idx: c.idx, values: c.fitted.map((v, i) => v + base[i]), color: 'var(--color-text)', width: 1.2, dash: '5 3', label: t('soma dos picos') },
     ]
   }, [activeDeconv, activeCurveData, activeChannel, showPure])
   const hasPure = !!activeDeconv?.result.curve?.pure_components?.some((v) => v.length)
@@ -1110,7 +1113,7 @@ export function PostRunPage() {
   async function quantifyGaussians() {
     const saved = gaussRows.filter((r) => !r.entry.dirty && !r.entry.removed)
     if (saved.length === 0) {
-      setMessage('Salve as deconvoluções antes de quantificar as gaussianas.')
+      setMessage(t('Salve as deconvoluções antes de quantificar as gaussianas.'))
       return
     }
     setBusy(true)
@@ -1136,9 +1139,9 @@ export function PostRunPage() {
       }
       setGaussQuant(out)
       if (missing.size)
-        setMessage(`Sem curva de gaussiana para: ${Array.from(missing).join(', ')} — crie na aba Curvas (Área de: Gaussiana).`)
+        setMessage(t('Sem curva de gaussiana para: {materials} — crie na aba Curvas (Área de: Gaussiana).', { materials: Array.from(missing).join(', ') }))
     } catch (err) {
-      setMessage(err instanceof ApiError ? err.message : 'Erro ao quantificar as gaussianas')
+      setMessage(err instanceof ApiError ? err.message : t('Erro ao quantificar as gaussianas'))
     } finally {
       setBusy(false)
     }
@@ -1168,7 +1171,7 @@ export function PostRunPage() {
     if (!quantCurve) return
     const rows = summary.filter((r) => r.channel === quantCurve.channel && r.state !== 'remover')
     if (rows.length === 0) {
-      setMessage(`Nenhuma região do canal ${quantCurve.channel} no resumo.`)
+      setMessage(t('Nenhuma região do canal {channel} no resumo.', { channel: quantCurve.channel }))
       return
     }
     setBusy(true)
@@ -1184,7 +1187,7 @@ export function PostRunPage() {
       rows.forEach((r, i) => (next[r.key] = res[i]))
       setQuantResults(next)
     } catch (err) {
-      setMessage(err instanceof ApiError ? err.message : 'Erro ao quantificar')
+      setMessage(err instanceof ApiError ? err.message : t('Erro ao quantificar'))
     } finally {
       setBusy(false)
     }
@@ -1209,15 +1212,15 @@ export function PostRunPage() {
       setRegions([])
       return
     }
-    if (!window.confirm(`Apagar as ${regions.length} região(ões) salvas da tabela resumo? Isso não pode ser desfeito.`)) return
+    if (!window.confirm(t('Apagar as {n} região(ões) salvas da tabela resumo? Isso não pode ser desfeito.', { n: regions.length }))) return
     setBusy(true)
     try {
       await postrunApi.deleteRegions(openTokens)
       setRegions([])
       setWorking({})
-      setMessage('Tabela resumo limpa.')
+      setMessage(t('Tabela resumo limpa.'))
     } catch (err) {
-      setMessage(err instanceof ApiError ? err.message : 'Erro ao limpar regiões')
+      setMessage(err instanceof ApiError ? err.message : t('Erro ao limpar regiões'))
     } finally {
       setBusy(false)
     }
@@ -1248,7 +1251,7 @@ export function PostRunPage() {
         ...(quantCurve
           ? (() => {
               const q = quantResults[r.key]
-              return [q?.mass_mg ?? '', q?.U95_mg ?? '', q?.expected_mg ?? '', q?.recovery_pct ?? '', quantFlag(q)]
+              return [q?.mass_mg ?? '', q?.U95_mg ?? '', q?.expected_mg ?? '', q?.recovery_pct ?? '', quantFlag(q, false)]
             })()
           : []),
       ])
@@ -1261,16 +1264,16 @@ export function PostRunPage() {
       {/* Abas do módulo — fixas logo abaixo do cabeçalho */}
       <div className="z-20 -mx-4 border-b md:sticky md:top-[55px] border-[var(--color-border)] bg-[var(--color-bg)] px-4 sm:-mx-6 sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <nav className="-mb-px flex gap-1 overflow-x-auto [scrollbar-width:none]" role="tablist" aria-label="seções do PostRun">
+          <nav className="-mb-px flex gap-1 overflow-x-auto [scrollbar-width:none]" role="tablist" aria-label={t('seções do PostRun')}>
             {(
               [
-                ['analises', 'Análises', IconPyrogram],
-                ['estudos', 'Estudos', IconStudy],
-                ['deconv', 'Deconvolução', IconDeconv],
-                ['curvas', 'Curvas', IconCurve],
-                ['relatorio', 'Relatório', IconReport],
-                ['calibracao', 'Calibração', IconCalib],
-                ['manual', 'Manual', IconManual],
+                ['analises', t('Análises'), IconPyrogram],
+                ['estudos', t('Estudos'), IconStudy],
+                ['deconv', t('Deconvolução'), IconDeconv],
+                ['curvas', t('Curvas'), IconCurve],
+                ['relatorio', t('Relatório'), IconReport],
+                ['calibracao', t('Calibração'), IconCalib],
+                ['manual', t('Manual'), IconManual],
               ] as const
             ).map(([value, label, Icon]) => {
               const active = tab === value
@@ -1302,16 +1305,16 @@ export function PostRunPage() {
                   aria-hidden
                 />
                 {unsavedCount > 0 ? (
-                  `${unsavedCount} alteração(ões) não salva(s)`
+                  t('{n} alteração(ões) não salva(s)', { n: unsavedCount })
                 ) : (
                   <>
-                    Tudo salvo<span className="hidden lg:inline"> — nada é gravado até você tocar em Salvar</span>
+                    {t('Tudo salvo')}<span className="hidden lg:inline"> — {t('nada é gravado até você tocar em Salvar')}</span>
                   </>
                 )}
               </span>
               <button type="button" className={btnPrimaryClass} onClick={() => void saveAll()} disabled={busy || unsavedCount === 0}>
                 <IconSave size={15} />
-                Salvar
+                {t('Salvar')}
               </button>
             </div>
           )}
@@ -1343,9 +1346,9 @@ export function PostRunPage() {
               await studyApi.collect(activeStudyId, openTokens)
               reloadStudies()
               loadReferences()
-              setMessage('Workspace guardado no estudo (análises, referências, moldes e curvas).')
+              setMessage(t('Workspace guardado no estudo (análises, referências, moldes e curvas).'))
             } catch (err) {
-              setMessage(err instanceof ApiError ? err.message : 'Erro ao guardar no estudo')
+              setMessage(err instanceof ApiError ? err.message : t('Erro ao guardar no estudo'))
             }
           }}
           onGoToStudies={() => setTab('estudos')}
@@ -1404,7 +1407,7 @@ export function PostRunPage() {
           ) : (
           <>
           <div className="flex flex-col gap-1.5">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-dim)]">Job</span>
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-dim)]">{t('Job')}</span>
             <div className="flex items-center gap-2">
               <div className="relative min-w-0 flex-1">
                 <IconFolder size={15} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--color-text-dim)]" />
@@ -1412,7 +1415,7 @@ export function PostRunPage() {
                   className={`${inputClass} pl-8 font-medium`}
                   value={job}
                   onChange={(e) => chooseJob(e.target.value)}
-                  title="trocar de job"
+                  title={t('trocar de job')}
                 >
                   {(jobsList ?? []).map((j) => (
                     <option key={j.name} value={j.name}>
@@ -1422,8 +1425,8 @@ export function PostRunPage() {
                   {jobsList && !jobsList.some((j) => j.name === job) && <option value={job}>{job}</option>}
                 </select>
               </div>
-              <button type="button" className={btnClass} onClick={() => chooseJob('')} title="voltar à lista de jobs">
-                Todos
+              <button type="button" className={btnClass} onClick={() => chooseJob('')} title={t('voltar à lista de jobs')}>
+                {t('Todos')}
               </button>
             </div>
           </div>
@@ -1432,27 +1435,27 @@ export function PostRunPage() {
             <IconSearch size={15} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--color-text-dim)]" />
             <input
               className={`${inputClass} pl-8`}
-              placeholder="Buscar amostra ou arquivo…"
+              placeholder={t('Buscar amostra ou arquivo…')}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
           <div className="grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-2 text-xs text-[var(--color-text-muted)]">
-            <span>Método</span>
+            <span>{t('Método')}</span>
             <select
               className={inputClass}
               value={methodFilter}
               onChange={(e) => setMethodFilter(e.target.value)}
-              title="método do Rock-Eval (a pasta do método no job e a extensão do arquivo)"
+              title={t('método do Rock-Eval (a pasta do método no job e a extensão do arquivo)')}
             >
-              <option value="">todos ({analyses.length})</option>
+              <option value="">{t('todos ({n})', { n: analyses.length })}</option>
               {methods.map(([m, n]) => (
                 <option key={m} value={m}>
                   {m} ({n})
                 </option>
               ))}
             </select>
-            <span>Ciclo</span>
+            <span>{t('Ciclo')}</span>
             <select
               className={inputClass}
               value={cycleFilter}
@@ -1460,90 +1463,94 @@ export function PostRunPage() {
               title={
                 cycles.find(([c]) => c === cycleFilter)?.[1].labels.size
                   ? [...(cycles.find(([c]) => c === cycleFilter)?.[1].labels ?? [])].join('\n')
-                  : 'ciclo do equipamento (nome do ciclo no arquivo — CyclN); o programa do forno aparece ao escolher'
+                  : t('ciclo do equipamento (nome do ciclo no arquivo — CyclN); o programa do forno aparece ao escolher')
               }
             >
-              <option value="">todos ({cycles.reduce((s, [, e]) => s + e.n, 0)})</option>
+              <option value="">{t('todos ({n})', { n: cycles.reduce((s, [, e]) => s + e.n, 0) })}</option>
               {cycles.map(([c, e]) => (
                 <option key={c} value={c}>
                   {c} ({e.n})
                 </option>
               ))}
             </select>
-            <span>Ordem</span>
+            <span>{t('Ordem')}</span>
             <select
               className={inputClass}
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
             >
-              <option value="sample">por amostra</option>
-              <option value="date">por data</option>
-              <option value="analysis">por análise</option>
-              <option value="mass">por massa</option>
+              <option value="sample">{t('por amostra')}</option>
+              <option value="date">{t('por data')}</option>
+              <option value="analysis">{t('por análise')}</option>
+              <option value="mass">{t('por massa')}</option>
             </select>
-            <span>Data</span>
+            <span>{t('Data')}</span>
             <div className="flex min-w-0 items-center gap-1.5">
-              <input type="date" className={`${inputClass} min-w-0 flex-1`} value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} aria-label="data inicial" />
+              <input type="date" className={`${inputClass} min-w-0 flex-1`} value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} aria-label={t('data inicial')} />
               <span>–</span>
-              <input type="date" className={`${inputClass} min-w-0 flex-1`} value={dateTo} onChange={(e) => setDateTo(e.target.value)} aria-label="data final" />
+              <input type="date" className={`${inputClass} min-w-0 flex-1`} value={dateTo} onChange={(e) => setDateTo(e.target.value)} aria-label={t('data final')} />
             </div>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-border)] pt-3 text-xs">
             <span className="text-[var(--color-text-muted)]">
               {loadingAnalyses ? (
-                'lendo as análises do job…'
+                t('lendo as análises do job…')
               ) : (
                 <>
-                  <strong className="font-semibold text-[var(--color-text)]">{visible.length}</strong> análise(s) ·{' '}
-                  <strong className="font-semibold text-[var(--color-primary)]">{openTokens.length}</strong> no workspace
+                  {fillNodes(t('{n} análise(s) · {open} no workspace'), {
+                    n: <strong className="font-semibold text-[var(--color-text)]">{visible.length}</strong>,
+                    open: <strong className="font-semibold text-[var(--color-primary)]">{openTokens.length}</strong>,
+                  })}
                 </>
               )}
             </span>
             <span className="flex gap-1">
               {hiddenTokens.size > 0 && (
                 <button type="button" className={linkBtnClass} onClick={() => setShowHidden((v) => !v)}>
-                  {showHidden ? 'esconder ocultas' : `ocultas (${hiddenTokens.size})`}
+                  {showHidden ? t('esconder ocultas') : t('ocultas ({n})', { n: hiddenTokens.size })}
                 </button>
               )}
               <button type="button" className={linkBtnClass} onClick={selectAllFiltered}>
-                marcar todas
+                {t('marcar todas')}
               </button>
               {openTokens.length > 0 && (
                 <button
                   type="button"
                   className={linkBtnClass}
-                  title="excluir ou restaurar as análises marcadas (com motivo e comentário)"
+                  title={t('excluir ou restaurar as análises marcadas (com motivo e comentário)')}
                   onClick={() => setRecordTokens([...openTokens])}
                 >
-                  excluir…
+                  {t('excluir…')}
                 </button>
               )}
               <button type="button" className={linkBtnClass} onClick={clearSelection}>
-                limpar
+                {t('limpar')}
               </button>
             </span>
           </div>
           {isAdmin && openTokens.length > 0 && (
             <div className="flex flex-col gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] p-2.5 text-xs">
               <span className="font-medium text-[var(--color-text-muted)]">
-                {openTokens.length} marcada{openTokens.length === 1 ? '' : 's'} — ações de coordenação
+                {openTokens.length === 1
+                  ? t('{n} marcada — ações de coordenação', { n: openTokens.length })
+                  : t('{n} marcadas — ações de coordenação', { n: openTokens.length })}
               </span>
               <span className="flex flex-wrap gap-2">
                 <button
                   type="button"
                   className={`${btnClass} text-xs`}
-                  title="a amostra da biblioteca estava errada: troca o Sample= dentro do .B00 e o código no nome da análise"
+                  title={t('a amostra da biblioteca estava errada: troca o Sample= dentro do .B00 e o código no nome da análise')}
                   onClick={() => setChangingSample([...openTokens])}
                 >
-                  Trocar amostra…
+                  {t('Trocar amostra…')}
                 </button>
                 <button
                   type="button"
                   className={`${btnClass} text-xs`}
-                  title="move o .B00 e o .B00~ das análises marcadas para outro job"
+                  title={t('move o .B00 e o .B00~ das análises marcadas para outro job')}
                   onClick={() => setMovingBatch([...openTokens])}
                 >
-                  Mover para outro job…
+                  {t('Mover para outro job…')}
                 </button>
               </span>
             </div>
@@ -1551,20 +1558,20 @@ export function PostRunPage() {
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <Segmented
               size="xs"
-              ariaLabel="modo da lista"
+              ariaLabel={t('modo da lista')}
               value={compact}
               onChange={() => toggleCompact()}
               options={[
-                { value: false, label: 'Completa' },
-                { value: true, label: 'Simples' },
+                { value: false, label: t('Completa') },
+                { value: true, label: t('Simples') },
               ]}
             />
             <span className="flex gap-1">
               <button type="button" className={linkBtnClass} onClick={() => setCollapsed(new Set(groups.map(([g]) => g)))}>
-                recolher
+                {t('recolher')}
               </button>
               <button type="button" className={linkBtnClass} onClick={() => setCollapsed(new Set())}>
-                expandir
+                {t('expandir')}
               </button>
             </span>
           </div>
@@ -1584,7 +1591,7 @@ export function PostRunPage() {
                       type="button"
                       className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-[var(--color-text-dim)] hover:text-[var(--color-primary)]"
                       onClick={() => toggleCollapsed(sample)}
-                      aria-label={isCollapsed ? `expandir ${sample}` : `colapsar ${sample}`}
+                      aria-label={isCollapsed ? t('expandir {name}', { name: sample }) : t('colapsar {name}', { name: sample })}
                       aria-expanded={!isCollapsed}
                     >
                       <IconChevron size={14} className={`transition-transform ${isCollapsed ? '' : 'rotate-90'}`} />
@@ -1602,11 +1609,11 @@ export function PostRunPage() {
                       {items.some((i) => repGroups.has(i.sample.trim().toUpperCase())) && (
                         <span
                           className="shrink-0 rounded bg-[var(--color-primary)]/10 px-1 text-[10px] font-normal text-[var(--color-primary)]"
-                          title={`Réplicas reconhecidas pelo nome (amostras de antes do Horun): ${
-                            repGroups.get(items.find((i) => repGroups.has(i.sample.trim().toUpperCase()))!.sample.trim().toUpperCase())?.members.join(', ') ?? ''
-                          }`}
+                          title={t('Réplicas reconhecidas pelo nome (amostras de antes do Horun): {names}', {
+                            names: repGroups.get(items.find((i) => repGroups.has(i.sample.trim().toUpperCase()))!.sample.trim().toUpperCase())?.members.join(', ') ?? '',
+                          })}
                         >
-                          réplicas pelo nome
+                          {t('réplicas pelo nome')}
                         </span>
                       )}
                       <span className="ml-auto shrink-0 rounded-full bg-[var(--color-bg-elevated)] px-1.5 py-px text-[10px] font-medium text-[var(--color-text-muted)] ring-1 ring-[var(--color-border)]">
@@ -1632,8 +1639,8 @@ export function PostRunPage() {
                     const hideBtn = (inline: boolean) => (
                       <button
                         type="button"
-                        title={hidden ? 'mostrar de novo' : 'ocultar da lista (não apaga o arquivo)'}
-                        aria-label={hidden ? 'mostrar de novo' : 'ocultar da lista'}
+                        title={hidden ? t('mostrar de novo') : t('ocultar da lista (não apaga o arquivo)')}
+                        aria-label={hidden ? t('mostrar de novo') : t('ocultar da lista')}
                         className={`${iconBtnClass} hover:text-[var(--color-danger)] ${inline && !hidden ? 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100' : ''}`}
                         onClick={() => toggleHidden(a.token)}
                       >
@@ -1646,7 +1653,7 @@ export function PostRunPage() {
                           key={a.token}
                           className={`${rowClass} py-0.5 pl-8 pr-2`}
                           style={hidden ? { opacity: 0.45 } : undefined}
-                          title={`${a.filename} · ${a.method_folder} · ${a.date ? new Date(a.date).toLocaleDateString('pt-BR') : '—'}`}
+                          title={`${a.filename} · ${a.method_folder} · ${a.date ? new Date(a.date).toLocaleDateString(getLocale()) : '—'}`}
                         >
                           {bar}
                           <input
@@ -1701,18 +1708,18 @@ export function PostRunPage() {
                               className="mt-0.5 inline-flex items-center gap-1 rounded bg-[var(--color-danger)]/10 px-1.5 text-[10px] font-medium text-[var(--color-danger)]"
                               title={`${runRecords[a.token].exclusion_reason_label}: ${runRecords[a.token].exclusion_comment} (${runRecords[a.token].excluded_by})`}
                             >
-                              <IconBan size={11} /> excluída — {runRecords[a.token].exclusion_reason_label}
+                              <IconBan size={11} /> {t('excluída — {reason}', { reason: runRecords[a.token].exclusion_reason_label })}
                             </span>
                           )}
                           {a.renamed_from && (
                             <span className="block truncate text-[10px] italic text-[var(--color-text-dim)]">
-                              renomeada de {a.renamed_from}
+                              {t('renomeada de {name}', { name: a.renamed_from })}
                             </span>
                           )}
                           <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[var(--color-text-dim)]">
                             <span>{a.method_folder}</span>
                             <span aria-hidden>·</span>
-                            <span>{a.date ? new Date(a.date).toLocaleDateString('pt-BR') : '—'}</span>
+                            <span>{a.date ? new Date(a.date).toLocaleDateString(getLocale()) : '—'}</span>
                             <span aria-hidden>·</span>
                             <PostRunMassEdit
                               token={a.token}
@@ -1733,8 +1740,8 @@ export function PostRunPage() {
                         >
                           <button
                             type="button"
-                            title="ficha da corrida: metadados, exclusão com motivo, histórico"
-                            aria-label="ficha da corrida"
+                            title={t('ficha da corrida: metadados, exclusão com motivo, histórico')}
+                            aria-label={t('ficha da corrida')}
                             className={`${iconBtnClass} hover:text-[var(--color-primary)]`}
                             onClick={() => setRecordTokens([a.token])}
                           >
@@ -1743,8 +1750,8 @@ export function PostRunPage() {
                           {isAdmin && (
                             <button
                               type="button"
-                              title="renomear análise / mudar job (move o .B00 e o .B00~)"
-                              aria-label="renomear análise"
+                              title={t('renomear análise / mudar job (move o .B00 e o .B00~)')}
+                              aria-label={t('renomear análise')}
                               className={`${iconBtnClass} hover:text-[var(--color-primary)]`}
                               onClick={() => setRenaming(a)}
                             >
@@ -1760,7 +1767,7 @@ export function PostRunPage() {
               )
             })}
             {visible.length === 0 && !loadingAnalyses && (
-              <p className="py-8 text-center text-xs text-[var(--color-text-muted)]">Nenhuma análise encontrada.</p>
+              <p className="py-8 text-center text-xs text-[var(--color-text-muted)]">{t('Nenhuma análise encontrada.')}</p>
             )}
           </div>
           </>
@@ -1775,9 +1782,9 @@ export function PostRunPage() {
                 <IconPyrogram size={28} />
               </span>
               <div>
-                <p className="text-sm font-semibold text-[var(--color-text)]">Nenhuma análise aberta</p>
+                <p className="text-sm font-semibold text-[var(--color-text)]">{t('Nenhuma análise aberta')}</p>
                 <p className="mt-1 max-w-sm text-xs text-[var(--color-text-muted)]">
-                  Marque uma ou mais análises na lista para ver o pirograma, sobrepor corridas ou integrar regiões.
+                  {t('Marque uma ou mais análises na lista para ver o pirograma, sobrepor corridas ou integrar regiões.')}
                 </p>
               </div>
             </div>
@@ -1822,30 +1829,30 @@ export function PostRunPage() {
             <>
               <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-elevated)] p-2 shadow-[var(--shadow-xs)]">
                 <Segmented
-                  ariaLabel="ciclo"
+                  ariaLabel={t('ciclo')}
                   value={activeCurve}
                   onChange={setActiveCurve}
                   options={[
-                    { value: 'pyro', label: 'Pirólise', disabled: !activeDetail.pyro },
-                    { value: 'oxi', label: 'Oxidação', disabled: !activeDetail.oxi },
+                    { value: 'pyro', label: t('Pirólise'), disabled: !activeDetail.pyro },
+                    { value: 'oxi', label: t('Oxidação'), disabled: !activeDetail.oxi },
                   ]}
                 />
                 <span className="h-5 w-px bg-[var(--color-border)]" aria-hidden />
                 <Segmented
-                  ariaLabel="modo do gráfico"
+                  ariaLabel={t('modo do gráfico')}
                   value={viewMode}
                   onChange={setViewMode}
                   options={[
-                    { value: 'pirograma', label: 'Pirograma', title: 'a análise ativa: tempo × intensidade' },
+                    { value: 'pirograma', label: t('Pirograma'), title: t('a análise ativa: tempo × intensidade') },
                     {
                       value: 'sobrepor',
-                      label: `Sobrepor (${openTokens.length})`,
-                      title: 'todas as análises abertas no mesmo gráfico, sem integração',
+                      label: t('Sobrepor ({n})', { n: openTokens.length }),
+                      title: t('todas as análises abertas no mesmo gráfico, sem integração'),
                     },
                     {
                       value: 'multi',
-                      label: 'Multi',
-                      title: 'todos os sinais (FID, CO, CO₂, SO₂) juntos, cada um com a sua cor',
+                      label: t('Multi'),
+                      title: t('todos os sinais (FID, CO, CO₂, SO₂) juntos, cada um com a sua cor'),
                     },
                   ]}
                 />
@@ -1853,17 +1860,17 @@ export function PostRunPage() {
                   type="button"
                   onClick={() => setViewMode(viewMode === 'integracao' ? 'pirograma' : 'integracao')}
                   className={viewMode === 'integracao' ? `${btnPrimaryClass} rounded-full text-xs` : `${btnClass} rounded-full text-xs`}
-                  title="ferramenta de integração: região arrastável, deconvolução e calibração do canal"
+                  title={t('ferramenta de integração: região arrastável, deconvolução e calibração do canal')}
                   aria-pressed={viewMode === 'integracao'}
                 >
                   <IconIntegral size={14} />
-                  {viewMode === 'integracao' ? 'Fechar integração' : 'Integrar'}
+                  {viewMode === 'integracao' ? t('Fechar integração') : t('Integrar')}
                 </button>
                 {viewMode !== 'multi' && (
                   <>
-                    <span className="ml-auto text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-dim)]">Canal</span>
+                    <span className="ml-auto text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-dim)]">{t('Canal')}</span>
                     <Segmented
-                      ariaLabel="canal"
+                      ariaLabel={t('canal')}
                       value={activeChannel}
                       onChange={setActiveChannel}
                       options={availableChannels.map((c) => ({ value: c, label: CHANNEL_LABELS[c] ?? c }))}
@@ -1879,7 +1886,7 @@ export function PostRunPage() {
                   analysesByToken={analysesByToken}
                   curve={activeCurve}
                   channel={activeChannel}
-                  channelLabel={`${activeCurve === 'pyro' ? 'Pirólise' : 'Oxidação'} · ${CHANNEL_LABELS[activeChannel] ?? activeChannel}`}
+                  channelLabel={`${activeCurve === 'pyro' ? t('Pirólise') : t('Oxidação')} · ${CHANNEL_LABELS[activeChannel] ?? activeChannel}`}
                 />
               )}
 
@@ -1888,7 +1895,7 @@ export function PostRunPage() {
                   detail={activeDetail}
                   curve={activeCurve}
                   channel={activeChannel}
-                  title={`${activeCurve === 'pyro' ? 'Pirólise' : 'Oxidação'} · ${CHANNEL_LABELS[activeChannel] ?? activeChannel}`}
+                  title={`${activeCurve === 'pyro' ? t('Pirólise') : t('Oxidação')} · ${CHANNEL_LABELS[activeChannel] ?? activeChannel}`}
                 />
               )}
 
@@ -1909,7 +1916,7 @@ export function PostRunPage() {
                     idx={activeCurveData.idx}
                     temp={activeCurveData.temp}
                     values={activeCurveData.channels[activeChannel] ?? []}
-                    channelLabel={`${activeCurve === 'pyro' ? 'Pirólise' : 'Oxidação'} · ${CHANNEL_LABELS[activeChannel] ?? activeChannel}`}
+                    channelLabel={`${activeCurve === 'pyro' ? t('Pirólise') : t('Oxidação')} · ${CHANNEL_LABELS[activeChannel] ?? activeChannel}`}
                     startIdx={currentWorking.startIdx}
                     endIdx={currentWorking.endIdx}
                     baselineMode={currentWorking.baselineMode}
@@ -1923,26 +1930,26 @@ export function PostRunPage() {
                   {hasPure && (
                     <label className="-mt-2 flex items-center gap-1.5 self-start text-xs text-[var(--color-text-muted)]">
                       <input type="checkbox" checked={showPure} onChange={(e) => setShowPure(e.target.checked)} />
-                      mostrar o molde do puro de cada componente (pontilhado, mesma área): a diferença é o deslocamento e o alargamento na mistura
+                      {t('mostrar o molde do puro de cada componente (pontilhado, mesma área): a diferença é o deslocamento e o alargamento na mistura')}
                     </label>
                   )}
 
                   <Segmented
-                    ariaLabel="etapa da integração"
+                    ariaLabel={t('etapa da integração')}
                     className="self-start"
                     value={step}
                     onChange={setStep}
                     options={[
-                      { value: 'regiao', label: '1 · Região' },
-                      { value: 'deconv', label: '2 · Deconvolução' },
-                      { value: 'calib', label: '3 · Calibração do canal' },
+                      { value: 'regiao', label: t('1 · Região') },
+                      { value: 'deconv', label: t('2 · Deconvolução') },
+                      { value: 'calib', label: t('3 · Calibração do canal') },
                     ]}
                   />
 
                   {step === 'regiao' && (<>
                   <div className="flex flex-wrap items-end gap-2 rounded-2xl border p-3 border-[var(--color-border)] bg-[var(--color-bg-elevated)] shadow-[var(--shadow-card)]">
                     <label className="flex flex-col gap-1 text-xs text-[var(--color-text-muted)]">
-                      Rótulo
+                      {t('Rótulo')}
                       <input
                         className={inputClass}
                         value={currentWorking.label}
@@ -1952,7 +1959,7 @@ export function PostRunPage() {
                     {/* 2 — escolher o intervalo de integração numericamente,
                         sem depender só do arraste na curva */}
                     <label className="flex flex-col gap-1 text-xs text-[var(--color-text-muted)]">
-                      Início (idx)
+                      {t('Início (idx)')}
                       <input
                         type="number"
                         className={`${inputClass} w-24`}
@@ -1962,7 +1969,7 @@ export function PostRunPage() {
                       />
                     </label>
                     <label className="flex flex-col gap-1 text-xs text-[var(--color-text-muted)]">
-                      Fim (idx)
+                      {t('Fim (idx)')}
                       <input
                         type="number"
                         className={`${inputClass} w-24`}
@@ -1972,19 +1979,19 @@ export function PostRunPage() {
                       />
                     </label>
                     <label className="flex flex-col gap-1 text-xs text-[var(--color-text-muted)]">
-                      Baseline
+                      {t('Baseline')}
                       <select
                         className={inputClass}
                         value={currentWorking.baselineMode}
                         onChange={(e) => updateWorking({ baselineMode: e.target.value as BaselineMode })}
                       >
-                        <option value="fixed">Fixa</option>
-                        <option value="linear">Reta (início→fim)</option>
+                        <option value="fixed">{t('Fixa')}</option>
+                        <option value="linear">{t('Reta (início→fim)')}</option>
                       </select>
                     </label>
                     {currentWorking.baselineMode === 'fixed' && (
                       <label className="flex flex-col gap-1 text-xs text-[var(--color-text-muted)]">
-                        Valor da baseline
+                        {t('Valor da baseline')}
                         <input
                           type="number"
                           step="any"
@@ -1996,22 +2003,22 @@ export function PostRunPage() {
                     )}
                     {!persistedRegion && !currentWorking.dirty && (
                       <button type="button" className={btnClass} onClick={adoptSuggestion} disabled={busy}>
-                        Usar esta região
+                        {t('Usar esta região')}
                       </button>
                     )}
                     {currentWorking.dirty && !currentWorking.removed && (
                       <button type="button" className={btnClass} onClick={discardChanges} disabled={busy}>
-                        Desfazer alterações
+                        {t('Desfazer alterações')}
                       </button>
                     )}
                     {(persistedRegion || currentWorking.dirty) && !currentWorking.removed && (
                       <button type="button" className={btnClass} onClick={removeRegion} disabled={busy}>
-                        Remover região
+                        {t('Remover região')}
                       </button>
                     )}
                     {currentWorking.removed && (
                       <button type="button" className={btnClass} onClick={discardChanges} disabled={busy}>
-                        Manter região
+                        {t('Manter região')}
                       </button>
                     )}
                     <RegionStatus working={currentWorking} saved={persistedRegion} />
@@ -2020,7 +2027,7 @@ export function PostRunPage() {
                   {openTokens.length > 1 && (
                     <div className="flex flex-wrap items-center gap-2 rounded-2xl border p-3 border-[var(--color-border)] bg-[var(--color-bg-elevated)] shadow-[var(--shadow-card)]">
                       <span className="text-xs text-[var(--color-text-muted)]">
-                        Aplicar essa região (mesmo canal/faixa) em:
+                        {t('Aplicar essa região (mesmo canal/faixa) em:')}
                       </span>
                       {/* 2.2 — atalho pra aplicar a todas as análises abertas
                           de uma vez, sem precisar marcar uma por uma */}
@@ -2030,7 +2037,7 @@ export function PostRunPage() {
                         onClick={() => applyRegionTo(openTokens.filter((t) => t !== activeToken))}
                         disabled={busy}
                       >
-                        Aplicar a todas as abertas ({openTokens.length - 1})
+                        {t('Aplicar a todas as abertas ({n})', { n: openTokens.length - 1 })}
                       </button>
                       {openTokens
                         .filter((t) => t !== activeToken)
@@ -2057,7 +2064,7 @@ export function PostRunPage() {
                         onClick={() => applyRegionTo(Array.from(applyTargets))}
                         disabled={busy || applyTargets.size === 0}
                       >
-                        Aplicar às marcadas
+                        {t('Aplicar às marcadas')}
                       </button>
                     </div>
                   )}
@@ -2066,8 +2073,8 @@ export function PostRunPage() {
 
                   {step === 'deconv' && activeKey && activeToken && (
                     <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--color-text-muted)]">
-                      <span>Mostrando os ajustes salvos por:</span>
-                      <div className="flex gap-1 rounded-full border p-0.5 border-[var(--color-border)]" role="tablist" aria-label="método salvo">
+                      <span>{t('Mostrando os ajustes salvos por:')}</span>
+                      <div className="flex gap-1 rounded-full border p-0.5 border-[var(--color-border)]" role="tablist" aria-label={t('método salvo')}>
                         {(['gauss', 'molde'] as const).map((m) => (
                           <button
                             key={m}
@@ -2085,7 +2092,7 @@ export function PostRunPage() {
                           </button>
                         ))}
                       </div>
-                      <span>(os dois ficam salvos; o passo a passo completo está na aba Deconvolução)</span>
+                      <span>{t('(os dois ficam salvos; o passo a passo completo está na aba Deconvolução)')}</span>
                     </div>
                   )}
                   {step === 'deconv' && activeKey && activeToken && (
@@ -2112,7 +2119,7 @@ export function PostRunPage() {
                   {step === 'calib' && activeKey && (
                     <PostRunCalibrationPanel
                       channel={activeKey}
-                      channelLabel={`${activeCurve === 'pyro' ? 'Pirólise' : 'Oxidação'} · ${CHANNEL_LABELS[activeChannel] ?? activeChannel}`}
+                      channelLabel={`${activeCurve === 'pyro' ? t('Pirólise') : t('Oxidação')} · ${CHANNEL_LABELS[activeChannel] ?? activeChannel}`}
                       analyses={analyses}
                       currentToken={activeToken}
                       onCalibrated={refreshRegions}
@@ -2131,16 +2138,16 @@ export function PostRunPage() {
       {tab === 'analises' && viewMode === 'integracao' && step === 'regiao' && summary.length > 0 && (
         <div className="rounded-2xl border p-4 border-[var(--color-border)] bg-[var(--color-bg-elevated)] shadow-[var(--shadow-card)]">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-semibold">Resumo das regiões</h2>
+            <h2 className="font-semibold">{t('Resumo das regiões')}</h2>
             <div className="flex flex-wrap items-center gap-2">
               <label className="flex items-center gap-1 text-xs text-[var(--color-text-muted)]">
-                Quantificar com
+                {t('Quantificar com')}
                 <select
                   className={`${inputClass} w-auto`}
                   value={quantCurveId}
                   onChange={(e) => setQuantCurveId(e.target.value ? Number(e.target.value) : '')}
                 >
-                  <option value="">— curva —</option>
+                  <option value="">{t('— curva —')}</option>
                   {curves.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name}
@@ -2150,17 +2157,17 @@ export function PostRunPage() {
               </label>
               {quantCurve && (
                 <button type="button" className={btnClass} onClick={() => void runQuantify()} disabled={busy}>
-                  Calcular massas
+                  {t('Calcular massas')}
                 </button>
               )}
               <button type="button" className={btnPrimaryClass} onClick={() => void saveAll()} disabled={busy || unsavedCount === 0}>
-                Salvar{unsavedCount > 0 ? ` (${unsavedCount})` : ''}
+                {unsavedCount > 0 ? t('Salvar ({n})', { n: unsavedCount }) : t('Salvar')}
               </button>
               <button type="button" className={btnClass} onClick={exportRegionsCsv}>
-                Exportar CSV
+                {t('Exportar CSV')}
               </button>
               <button type="button" className={btnClass} onClick={() => void clearRegions()} disabled={busy}>
-                Limpar
+                {t('Limpar')}
               </button>
             </div>
           </div>
@@ -2168,23 +2175,23 @@ export function PostRunPage() {
             <table className="w-full text-left text-sm">
               <thead className="text-[var(--color-text-muted)]">
                 <tr>
-                  <th className="py-1 pr-3">Amostra</th>
-                  <th className="py-1 pr-3">Massa (mg)</th>
-                  <th className="py-1 pr-3">Canal</th>
-                  <th className="py-1 pr-3">Rótulo</th>
-                  <th className="py-1 pr-3">Início</th>
-                  <th className="py-1 pr-3">Fim</th>
-                  <th className="py-1 pr-3">Área (sinal·s)</th>
-                  <th className="py-1 pr-3">Pico</th>
-                  <th className="py-1 pr-3">Temp. pico</th>
-                  <th className="py-1 pr-3">mg (calibrado)</th>
-                  <th className="py-1 pr-3">mg/g (calibrado)</th>
-                  <th className="py-1 pr-3">Situação</th>
+                  <th className="py-1 pr-3">{t('Amostra')}</th>
+                  <th className="py-1 pr-3">{t('Massa (mg)')}</th>
+                  <th className="py-1 pr-3">{t('Canal')}</th>
+                  <th className="py-1 pr-3">{t('Rótulo')}</th>
+                  <th className="py-1 pr-3">{t('Início')}</th>
+                  <th className="py-1 pr-3">{t('Fim')}</th>
+                  <th className="py-1 pr-3">{t('Área (sinal·s)')}</th>
+                  <th className="py-1 pr-3">{t('Pico')}</th>
+                  <th className="py-1 pr-3">{t('Temp. pico')}</th>
+                  <th className="py-1 pr-3">{t('mg (calibrado)')}</th>
+                  <th className="py-1 pr-3">{t('mg/g (calibrado)')}</th>
+                  <th className="py-1 pr-3">{t('Situação')}</th>
                   {quantCurve && (
                     <>
-                      <th className="py-1 pr-3">Massa pela curva (mg)</th>
-                      <th className="py-1 pr-3">Esperada (mg)</th>
-                      <th className="py-1 pr-3">Recuperação</th>
+                      <th className="py-1 pr-3">{t('Massa pela curva (mg)')}</th>
+                      <th className="py-1 pr-3">{t('Esperada (mg)')}</th>
+                      <th className="py-1 pr-3">{t('Recuperação')}</th>
                     </>
                   )}
                 </tr>
@@ -2193,7 +2200,7 @@ export function PostRunPage() {
                 {summary.map((r) => {
                   const mass = massOf(r.token)
                   const v = r.values
-                  const dash = v === null ? 'calculando…' : '—'
+                  const dash = v === null ? t('calculando…') : '—'
                   return (
                     <tr
                       key={r.key}
@@ -2203,7 +2210,7 @@ export function PostRunPage() {
                       <td className="py-1 pr-3">{details[r.token]?.sample ?? r.token}</td>
                       <td className="py-1 pr-3 tabular-nums">
                         {mass !== null ? mass.toFixed(3) : '—'}
-                        {analysesByToken[r.token]?.mass_source === 'manual' && <span title="massa corrigida na tela"> ✎</span>}
+                        {analysesByToken[r.token]?.mass_source === 'manual' && <span title={t('massa corrigida na tela')}> ✎</span>}
                       </td>
                       <td className="py-1 pr-3 font-mono">{r.channel}</td>
                       <td className="py-1 pr-3">{r.label}</td>
@@ -2232,10 +2239,10 @@ export function PostRunPage() {
                       </td>
                       <td className="py-1 pr-3 text-xs">
                         {r.state === 'salvo' ? (
-                          <span className="text-[var(--color-text-muted)]">salvo</span>
+                          <span className="text-[var(--color-text-muted)]">{t('salvo')}</span>
                         ) : (
                           <span className="font-medium text-[var(--color-warning,#b26a00)]">
-                            {r.state === 'remover' ? 'será removida' : 'não salvo'}
+                            {r.state === 'remover' ? t('será removida') : t('não salvo')}
                           </span>
                         )}
                       </td>
@@ -2253,17 +2260,17 @@ export function PostRunPage() {
         <div className="rounded-2xl border p-4 border-[var(--color-border)] bg-[var(--color-bg-elevated)] shadow-[var(--shadow-card)]">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="font-semibold">Gaussianas (amostras virtuais)</h2>
+              <h2 className="font-semibold">{t('Gaussianas (amostras virtuais)')}</h2>
               <p className="text-xs text-[var(--color-text-muted)]">
-                Cada pico da deconvolução, com a curva de gaussiana do mesmo material (aba Curvas) para a massa e a recuperação.
+                {t('Cada pico da deconvolução, com a curva de gaussiana do mesmo material (aba Curvas) para a massa e a recuperação.')}
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
               <button type="button" className={btnClass} onClick={() => void quantifyGaussians()} disabled={busy}>
-                Quantificar gaussianas
+                {t('Quantificar gaussianas')}
               </button>
               <button type="button" className={btnClass} onClick={exportGaussiansCsv}>
-                Exportar CSV
+                {t('Exportar CSV')}
               </button>
             </div>
           </div>
@@ -2271,19 +2278,19 @@ export function PostRunPage() {
             <table className="w-full text-left text-sm">
               <thead className="text-[var(--color-text-muted)]">
                 <tr>
-                  <th className="py-1 pr-3">Amostra</th>
-                  <th className="py-1 pr-3">Composição</th>
-                  <th className="py-1 pr-3">Pico</th>
-                  <th className="py-1 pr-3">Tpico</th>
+                  <th className="py-1 pr-3">{t('Amostra')}</th>
+                  <th className="py-1 pr-3">{t('Composição')}</th>
+                  <th className="py-1 pr-3">{t('Pico')}</th>
+                  <th className="py-1 pr-3">{t('Tpico')}</th>
                   <th className="py-1 pr-3">ΔTmax</th>
-                  <th className="py-1 pr-3">Área (sinal·s)</th>
-                  <th className="py-1 pr-3">% total</th>
-                  <th className="py-1 pr-3">Δlargura</th>
+                  <th className="py-1 pr-3">{t('Área (sinal·s)')}</th>
+                  <th className="py-1 pr-3">{t('% total')}</th>
+                  <th className="py-1 pr-3">{t('Δlargura')}</th>
                   <th className="py-1 pr-3">R²</th>
-                  <th className="py-1 pr-3">Massa pela curva (mg)</th>
-                  <th className="py-1 pr-3">Esperada (mg)</th>
-                  <th className="py-1 pr-3">Recuperação</th>
-                  <th className="py-1 pr-3">Situação</th>
+                  <th className="py-1 pr-3">{t('Massa pela curva (mg)')}</th>
+                  <th className="py-1 pr-3">{t('Esperada (mg)')}</th>
+                  <th className="py-1 pr-3">{t('Recuperação')}</th>
+                  <th className="py-1 pr-3">{t('Situação')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -2329,7 +2336,7 @@ export function PostRunPage() {
                         </>
                       )}
                       <td className="py-1 pr-3 text-xs">
-                        {r.entry.removed ? 'será removida' : r.entry.dirty ? <span className="text-[var(--color-warning,#b26a00)]">não salvo</span> : 'salvo'}
+                        {r.entry.removed ? t('será removida') : r.entry.dirty ? <span className="text-[var(--color-warning,#b26a00)]">{t('não salvo')}</span> : t('salvo')}
                       </td>
                     </tr>
                   )
@@ -2373,13 +2380,14 @@ export function PostRunPage() {
   )
 }
 
-function quantFlag(q: QuantifyItem | undefined): string {
+/** `translate = false`: em português, para o CSV exportado. */
+function quantFlag(q: QuantifyItem | undefined, translate = true): string {
   if (!q) return ''
   if (q.error) return q.error
   const flags = []
-  if (q.outside_range) flags.push('fora da faixa da curva')
-  if (q.below_lod) flags.push('abaixo do LD')
-  else if (q.below_loq) flags.push('abaixo do LQ')
+  if (q.outside_range) flags.push(translate ? t('fora da faixa da curva') : 'fora da faixa da curva')
+  if (q.below_lod) flags.push(translate ? t('abaixo do LD') : 'abaixo do LD')
+  else if (q.below_loq) flags.push(translate ? t('abaixo do LQ') : 'abaixo do LQ')
   return flags.join('; ')
 }
 
@@ -2388,7 +2396,7 @@ function QuantCells({ item }: { item: QuantifyItem | undefined }) {
   if (!item)
     return (
       <td colSpan={3} className="py-1 pr-3 text-xs text-[var(--color-text-dim)]">
-        toque em Calcular massas
+        {t('toque em Calcular massas')}
       </td>
     )
   if (item.error)
@@ -2414,12 +2422,16 @@ function QuantCells({ item }: { item: QuantifyItem | undefined }) {
 function RegionStatus({ working, saved }: { working: WorkingRegion; saved: Region | undefined }) {
   const preview = working.preview && working.preview.sig === draftSig(working) ? working.preview : null
   let text: string
-  if (working.removed) text = 'será removida ao salvar'
+  if (working.removed) text = t('será removida ao salvar')
   else if (working.dirty) {
-    const area = preview ? (preview.area_error ? preview.area_error : `área ${preview.area?.toFixed(2)}`) : 'calculando a área…'
-    text = `não salva · ${area}`
-  } else if (saved) text = `salva · área ${saved.area?.toFixed(2) ?? '—'}`
-  else text = 'sugestão (cursor do GeoWorks) — ajuste ou toque em Usar esta região'
+    const area = preview
+      ? preview.area_error
+        ? preview.area_error
+        : t('área {area}', { area: preview.area?.toFixed(2) ?? '' })
+      : t('calculando a área…')
+    text = t('não salva · {area}', { area })
+  } else if (saved) text = t('salva · área {area}', { area: saved.area?.toFixed(2) ?? '—' })
+  else text = t('sugestão (cursor do GeoWorks) — ajuste ou toque em Usar esta região')
   return (
     <span
       className="self-center text-xs"
@@ -2450,13 +2462,12 @@ function CalibrationTab({
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-2 rounded-2xl border p-4 border-[var(--color-border)] bg-[var(--color-bg-elevated)] shadow-[var(--shadow-card)]">
         <p className="text-sm text-[var(--color-text-muted)]">
-          Converte a área do FID (pirólise) em mg, com corridas de padrão certificado — igual o GeoWorks: cada corrida é
-          revisada e aceita por você. Entram as corridas do job de padrões (STD) e, se quiser, as de outro job.
+          {t('Converte a área do FID (pirólise) em mg, com corridas de padrão certificado — igual o GeoWorks: cada corrida é revisada e aceita por você. Entram as corridas do job de padrões (STD) e, se quiser, as de outro job.')}
         </p>
         <label className="flex flex-wrap items-center gap-2 text-xs text-[var(--color-text-muted)]">
-          Outro job (opcional)
+          {t('Outro job (opcional)')}
           <select className={`${inputClass} w-auto`} value={job} onChange={(e) => onChooseJob(e.target.value)}>
-            <option value="">— nenhum —</option>
+            <option value="">{t('— nenhum —')}</option>
             {(jobsList ?? []).map((j) => (
               <option key={j.name} value={j.name}>
                 {j.name} ({j.analyses})
@@ -2468,7 +2479,7 @@ function CalibrationTab({
       </div>
       <PostRunCalibrationPanel
         channel="pyro:FID"
-        channelLabel="Pirólise · FID"
+        channelLabel={t('Pirólise · FID')}
         analyses={analyses}
         currentToken={null}
         currentJob={job}
@@ -2500,16 +2511,16 @@ function JobPicker({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between">
-        <span className="text-sm font-semibold">Escolha um job</span>
+        <span className="text-sm font-semibold">{t('Escolha um job')}</span>
         <button type="button" className={linkBtnClass} onClick={onReload}>
-          atualizar
+          {t('atualizar')}
         </button>
       </div>
       <div className="relative">
         <IconSearch size={15} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--color-text-dim)]" />
         <input
           className={`${inputClass} pl-8`}
-          placeholder="Buscar job…"
+          placeholder={t('Buscar job…')}
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
           autoFocus
@@ -2517,7 +2528,7 @@ function JobPicker({
       </div>
       <div className="-mx-4 -mb-4 max-h-[calc(100vh-300px)] overflow-y-auto border-t border-[var(--color-border)]">
         {jobs === null && (
-          <p className="py-4 text-center text-xs text-[var(--color-text-muted)]">listando os jobs…</p>
+          <p className="py-4 text-center text-xs text-[var(--color-text-muted)]">{t('listando os jobs…')}</p>
         )}
         {shown.map((j) => (
           <button
@@ -2529,13 +2540,13 @@ function JobPicker({
             <IconFolder size={16} className="shrink-0 text-[var(--color-text-dim)] group-hover:text-[var(--color-primary)]" />
             <span className="min-w-0 flex-1 truncate font-medium">{j.name}</span>
             <span className="shrink-0 text-xs text-[var(--color-text-dim)]">
-              {j.analyses} análise{j.analyses === 1 ? '' : 's'}
+              {j.analyses === 1 ? t('{n} análise', { n: j.analyses }) : t('{n} análises', { n: j.analyses })}
               {j.last_date && <> · {j.last_date.split('-').reverse().join('/')}</>}
             </span>
           </button>
         ))}
         {jobs !== null && shown.length === 0 && (
-          <p className="py-4 text-center text-xs text-[var(--color-text-muted)]">Nenhum job encontrado.</p>
+          <p className="py-4 text-center text-xs text-[var(--color-text-muted)]">{t('Nenhum job encontrado.')}</p>
         )}
       </div>
     </div>
@@ -2565,41 +2576,45 @@ function StudyBar({
     <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg-elevated)] px-3 py-2 text-sm shadow-[var(--shadow-xs)]">
       <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--color-text-dim)]">
         <IconStudy size={14} />
-        Estudo
+        {t('Estudo')}
       </span>
       <select
         className={`${inputInlineClass} min-w-[220px]`}
         value={activeStudyId ?? ''}
         onChange={(e) => onChoose(e.target.value ? Number(e.target.value) : null)}
       >
-        <option value="">— nenhum estudo ativo —</option>
+        <option value="">{t('— nenhum estudo ativo —')}</option>
         {studies.map((s) => (
           <option key={s.id} value={s.id}>
-            {s.name} ({s.tokens.length}){s.status === 'finalizado' ? ' · finalizado' : ''}
+            {s.name} ({s.tokens.length}){s.status === 'finalizado' ? ` · ${t('finalizado')}` : ''}
           </option>
         ))}
       </select>
       {active ? (
         <>
           <span className="text-xs text-[var(--color-text-muted)]">
-            {active.tokens.length} análises · {active.reference_ids.length} referências · {active.curve_ids.length} curvas
+            {t('{n} análises · {refs} referências · {curves} curvas', {
+              n: active.tokens.length,
+              refs: active.reference_ids.length,
+              curves: active.curve_ids.length,
+            })}
           </span>
           {active.status === 'aberto' && (
             <button
               type="button"
               className={`${btnClass} text-xs`}
               onClick={onCollect}
-              title="guarda as análises abertas e as referências, moldes e curvas que elas usam"
+              title={t('guarda as análises abertas e as referências, moldes e curvas que elas usam')}
             >
-              Guardar workspace no estudo{newOnes > 0 ? ` (+${newOnes})` : ''}
+              {newOnes > 0 ? t('Guardar workspace no estudo (+{n})', { n: newOnes }) : t('Guardar workspace no estudo')}
             </button>
           )}
         </>
       ) : (
-        <span className="text-xs text-[var(--color-text-muted)]">escolha um estudo para ativá-lo (abre tudo o que ele guarda)</span>
+        <span className="text-xs text-[var(--color-text-muted)]">{t('escolha um estudo para ativá-lo (abre tudo o que ele guarda)')}</span>
       )}
       <button type="button" className={`${linkBtnClass} ml-auto`} onClick={onGoToStudies}>
-        Estudos →
+        {t('Estudos →')}
       </button>
     </div>
   )
